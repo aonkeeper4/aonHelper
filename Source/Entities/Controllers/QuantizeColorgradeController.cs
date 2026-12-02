@@ -82,8 +82,9 @@ public class QuantizeColorgradeController(
         cursor.EmitDelegate(SetCustomParameters);
         cursor.EmitBrtrue(afterNormalBehavior);
 
+        // IL_0186: ret
         cursor.Index = -1;
-        if (!cursor.TryGotoPrevBestFit(MoveType.Before, instr => instr.MatchRet()))
+        if (!cursor.TryGotoPrev(MoveType.Before, instr => instr.MatchRet()))
             throw new HookHelper.HookException(il, "Unable to find return to insert branch before.");
 
         cursor.MarkLabel(afterNormalBehavior);
@@ -105,6 +106,7 @@ public class QuantizeColorgradeController(
             float fromQuantization = optionsFrom?.quantize is true ? 1f : 0f, toQuantization = optionsTo?.quantize is true ? 1f : 0f;
             float fromNormalization = optionsFrom?.normalize is true ? 1f : 0f, toNormalization = optionsTo?.normalize is true ? 1f : 0f;
 
+            // essentially copy vanilla logic so mhh colorgrade triggers aren't broken
             if (from == to || percent <= 0f)
             {
                 Engine.Graphics.GraphicsDevice.Textures[1] = from.Texture.Texture_Safe;
