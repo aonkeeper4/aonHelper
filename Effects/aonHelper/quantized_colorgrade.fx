@@ -64,8 +64,8 @@ float4 pixel_shader_single(float4 position : SV_POSITION0, float4 color : COLOR0
 
     float offset_r = tex_color.r / dimensions.x * (dimensions.y - 1.0);
     float offset_g = lerp(tex_color.g, tex_color.g / dimensions.y * (dimensions.y - 1.0), from_normalization);
-    float b_slice_0 = min(floor(tex_color.b * dimensions.y), dimensions.y - 1.0);
-    float b_slice_1 = min(b_slice_0 + 1.0, dimensions.y - 1.0);
+    float b_slice_0 = clamp(floor(tex_color.b * dimensions.y), 0.0, dimensions.y - 1.0);
+    float b_slice_1 = clamp(b_slice_0 + 1.0, 0.0, dimensions.y - 1.0);
 
     float2 index_0 = float2(offset_r + b_slice_0 / dimensions.y, offset_g);
     float2 index_1 = float2(offset_r + b_slice_1 / dimensions.y, offset_g);
