@@ -53,6 +53,7 @@ public class QuantizeColorgradeController(
 
     private static FieldInfo f_ColorGrade_from = typeof(ColorGrade).GetField("from", HookHelper.Bind.NonPublicStatic)!;
     private static FieldInfo f_ColorGrade_to = typeof(ColorGrade).GetField("to", HookHelper.Bind.NonPublicStatic)!;
+    private static FieldInfo f_ColorGrade_percent = typeof(ColorGrade).GetField("percent", HookHelper.Bind.NonPublicStatic)!;
 
     private static void IL_ColorGrade_Set(ILContext il)
     {
@@ -61,16 +62,19 @@ public class QuantizeColorgradeController(
         GotoNextSetCurrentTechnique();
         cursor.EmitLdsfld(f_ColorGrade_from);
         cursor.EmitLdsfld(f_ColorGrade_from);
+        cursor.EmitLdsfld(f_ColorGrade_percent);
         cursor.EmitDelegate(SetCustomParameters);
         
         GotoNextSetCurrentTechnique();
         cursor.EmitLdsfld(f_ColorGrade_to);
         cursor.EmitLdsfld(f_ColorGrade_to);
+        cursor.EmitLdsfld(f_ColorGrade_percent);
         cursor.EmitDelegate(SetCustomParameters);
         
         GotoNextSetCurrentTechnique();
         cursor.EmitLdsfld(f_ColorGrade_from);
         cursor.EmitLdsfld(f_ColorGrade_to);
+        cursor.EmitLdsfld(f_ColorGrade_percent);
         cursor.EmitDelegate(SetCustomParameters);
         
         return;
@@ -82,15 +86,21 @@ public class QuantizeColorgradeController(
                 throw new HookHelper.HookException(il, "Unable to find effect technique assignment to insert custom parameter logic after.");
         }
         
-        static void SetCustomParameters(MTexture from, MTexture to)
+        static void SetCustomParameters(MTexture from, MTexture to, float percent)
         {
+            Effect effect = ColorGrade.Effect; // not sure how expensive this is but whatever
+
             (bool quantize, bool normalize)? optionsFrom = OptionsFor(from);
             (bool quantize, bool normalize)? optionsTo = OptionsFor(to);
-            
-            ColorGrade.Effect.Parameters["from_quantization"]?.SetValue(optionsFrom?.quantize is true ? 1f : 0f);
-            ColorGrade.Effect.Parameters["to_quantization"]?.SetValue(optionsTo?.quantize is true ? 1f : 0f);
-            ColorGrade.Effect.Parameters["from_normalization"]?.SetValue(optionsFrom?.normalize is true ? 1f : 0f);
-            ColorGrade.Effect.Parameters["to_normalization"]?.SetValue(optionsTo?.normalize is true ? 1f : 0f);
+
+            float fromQuantization = optionsFrom?.quantize is true ? 1f : 0f, toQuantization = optionsTo?.quantize is true ? 1f : 0f;
+            float fromNormalization = optionsFrom?.normalize is true ? 1f : 0f, toNormalization = optionsTo?.normalize is true ? 1f : 0f;
+            effect.Parameters["from_quantization"]?.SetValue(fromQuantization);
+            effect.Parameters["to_quantization"]?.SetValue(toQuantization);
+            effect.Parameters["from_normalization"]?.SetValue(fromNormalization);
+            effect.Parameters["to_normalization"]?.SetValue(toNormalization);
+
+            effect.Parameters["percent"].SetValue(percent); // what?????
         }
     }
 
