@@ -58,62 +58,98 @@ public class QuantizeColorgradeController(
     private static void IL_ColorGrade_Set(ILContext il)
     {
         ILCursor cursor = new(il);
-        
-        GotoNextSetCurrentTechnique();
+
+        /*
+         * IL_0043: ldarg.2
+         * IL_0044: ldc.r4 0.0
+         * IL_0049: ldc.r4 1.0
+         * IL_004e: call float32 Monocle.Calc::Clamp(float32, float32, float32)
+         * IL_0053: stsfld float32 Celeste.ColorGrade::percent
+         */
+        if (!cursor.TryGotoNextBestFit(MoveType.After,
+            instr => instr.MatchLdarg2(),
+            instr => instr.MatchLdcR4(0f),
+            instr => instr.MatchLdcR4(1f),
+            instr => instr.MatchCall(typeof(Calc), "Clamp"),
+            instr => instr.MatchStsfld(f_ColorGrade_percent)))
+            throw new HookHelper.HookException(il, "Unable to find effect percent assignment to insert custom parameter logic after.");
+
+        ILLabel afterNormalBehavior = cursor.DefineLabel();
+
         cursor.EmitLdsfld(f_ColorGrade_from);
-        cursor.EmitLdsfld(f_ColorGrade_from);
+        cursor.EmitLdsfld(f_ColorGrade_to);
         cursor.EmitLdsfld(f_ColorGrade_percent);
         cursor.EmitDelegate(SetCustomParameters);
-        
-        GotoNextSetCurrentTechnique();
-        cursor.EmitLdsfld(f_ColorGrade_to);
-        cursor.EmitLdsfld(f_ColorGrade_to);
-        cursor.EmitLdsfld(f_ColorGrade_percent);
-        cursor.EmitDelegate(SetCustomParameters);
-        
-        GotoNextSetCurrentTechnique();
-        cursor.EmitLdsfld(f_ColorGrade_from);
-        cursor.EmitLdsfld(f_ColorGrade_to);
-        cursor.EmitLdsfld(f_ColorGrade_percent);
-        cursor.EmitDelegate(SetCustomParameters);
+        cursor.EmitBrtrue(afterNormalBehavior);
+
+        cursor.Index = -1;
+        if (!cursor.TryGotoPrevBestFit(MoveType.Before, instr => instr.MatchRet()))
+            throw new HookHelper.HookException(il, "Unable to find return to insert branch before.");
+
+        cursor.MarkLabel(afterNormalBehavior);
         
         return;
-
-        void GotoNextSetCurrentTechnique()
-        {
-            // IL_0089: callvirt instance void [FNA]Microsoft.Xna.Framework.Graphics.Effect::set_CurrentTechnique(...)
-            if (!cursor.TryGotoNext(MoveType.After, instr => instr.MatchCallvirt<Effect>("set_CurrentTechnique")))
-                throw new HookHelper.HookException(il, "Unable to find effect technique assignment to insert custom parameter logic after.");
-        }
         
-        static void SetCustomParameters(MTexture from, MTexture to, float percent)
+        static bool SetCustomParameters(MTexture from, MTexture to, float percent)
         {
-            Effect effect = ColorGrade.Effect; // not sure how expensive this is but whatever
+            if (!ShouldUseCustomEffect())
+                return false;
+
+            // i heard these were expensive to construct?
+            Effect effect = aonHelperGFX.FxQuantizedColorgrade;
+            EffectParameterCollection parameters = effect.Parameters;
+            EffectTechniqueCollection techniques = effect.Techniques;
 
             (bool quantize, bool normalize)? optionsFrom = OptionsFor(from);
             (bool quantize, bool normalize)? optionsTo = OptionsFor(to);
-
             float fromQuantization = optionsFrom?.quantize is true ? 1f : 0f, toQuantization = optionsTo?.quantize is true ? 1f : 0f;
             float fromNormalization = optionsFrom?.normalize is true ? 1f : 0f, toNormalization = optionsTo?.normalize is true ? 1f : 0f;
-            effect.Parameters["from_quantization"]?.SetValue(fromQuantization);
-            effect.Parameters["to_quantization"]?.SetValue(toQuantization);
-            effect.Parameters["from_normalization"]?.SetValue(fromNormalization);
-            effect.Parameters["to_normalization"]?.SetValue(toNormalization);
 
-            effect.Parameters["percent"].SetValue(percent); // what?????
+            if (from == to || percent <= 0f)
+            {
+                Engine.Graphics.GraphicsDevice.Textures[1] = from.Texture.Texture_Safe;
+
+                effect.CurrentTechnique = techniques["ColorGradeSingle"];
+
+                parameters["from_quantization"].SetValue(fromQuantization);
+                parameters["from_normalization"].SetValue(fromNormalization);
+            }
+            else if (percent >= 1f)
+            {
+                Engine.Graphics.GraphicsDevice.Textures[1] = to.Texture.Texture_Safe;
+
+                effect.CurrentTechnique = techniques["ColorGradeSingle"];
+
+                parameters["from_quantization"].SetValue(toQuantization);
+                parameters["from_normalization"].SetValue(toNormalization);
+            }
+            else
+            {
+                Engine.Graphics.GraphicsDevice.Textures[1] = from.Texture.Texture_Safe;
+                Engine.Graphics.GraphicsDevice.Textures[2] = to.Texture.Texture_Safe;
+
+                effect.CurrentTechnique = techniques["ColorGrade"];
+
+                parameters["from_quantization"].SetValue(fromQuantization);
+                parameters["from_normalization"].SetValue(fromNormalization);
+                parameters["to_quantization"].SetValue(toQuantization);
+                parameters["to_normalization"].SetValue(toNormalization);
+
+                parameters["percent"].SetValue(percent);
+            }
+
+            return true;
         }
     }
 
     private delegate Effect orig_ColorGrade_get_Effect();
     private static Effect On_ColorGrade_get_Effect(orig_ColorGrade_get_Effect orig)
-    {
-        if (Engine.Scene is not Level level
-            || !TryGetController(level, out _)
-            || aonHelperGFX.FxQuantizedColorgrade is not { IsDisposed: false })
-            return orig();
+        => ShouldUseCustomEffect() ? aonHelperGFX.FxQuantizedColorgrade : orig();
 
-        return aonHelperGFX.FxQuantizedColorgrade;
-    }
-    
-    #endregion
+    private static bool ShouldUseCustomEffect()
+        => Engine.Scene is Level level
+            && TryGetController(level, out _)
+            && aonHelperGFX.FxQuantizedColorgrade is { IsDisposed: false };
+
+#endregion
 }
