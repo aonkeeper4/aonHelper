@@ -98,7 +98,11 @@ public static class EffectHelper
 
         private readonly HashSet<int> registeredSlots = [];
         public int[] RegisteredSlots => registeredSlots.ToArray();
+
+        private readonly int startingSlot;
         public int CurrentSlot { get; private set; }
+
+        private bool disposed;
 
         public ResetGraphicsDeviceOnDispose(GraphicsDevice graphicsDevice, int startingSlot = 0)
         {
@@ -108,36 +112,37 @@ public static class EffectHelper
             previousDepthStencilState = this.graphicsDevice.DepthStencilState;
             previousRasterizerState = this.graphicsDevice.RasterizerState;
 
-            CurrentSlot = startingSlot;
+            this.startingSlot = startingSlot;
+            CurrentSlot = -1;
         }
 
-        public int AddSlot(int slot)
+        public int TrackSlot(int slot)
         {
-            if (!registeredSlots.Add(CurrentSlot = slot))
+            if (slot < 0)
+                throw new IndexOutOfRangeException("Cannot register a negative slot!");
+            if (!registeredSlots.Add(slot))
                 throw new InvalidOperationException("Cannot register the same slot multiple times!");
 
-            previousTextures.Add(graphicsDevice.Textures[CurrentSlot]);
-            previousSamplerStates.Add(graphicsDevice.SamplerStates[CurrentSlot]);
+            previousTextures.Add(graphicsDevice.Textures[slot]);
+            previousSamplerStates.Add(graphicsDevice.SamplerStates[slot]);
 
+            CurrentSlot = slot;
             return CurrentSlot;
         }
-        public void AddSlots(params IEnumerable<int> slots)
+        public void TrackSlots(params IEnumerable<int> slots)
         {
             foreach (int slot in slots)
-                AddSlot(slot);
+                TrackSlot(slot);
         }
 
-        public int NextSlot()
-            => AddSlot(CurrentSlot++);
+        public int TrackNextSlot()
+            => TrackSlot(CurrentSlot == -1 ? startingSlot : CurrentSlot + 1);
 
         public void Dispose()
         {
             // no idea if this is in any way correct
-            ObjectDisposedException.ThrowIf(previousTextures is null, this);
-            ObjectDisposedException.ThrowIf(previousSamplerStates is null, this);
-            ObjectDisposedException.ThrowIf(previousBlendState is null, this);
-            ObjectDisposedException.ThrowIf(previousDepthStencilState is null, this);
-            ObjectDisposedException.ThrowIf(previousRasterizerState is null, this);
+            if (disposed)
+                return;
 
             foreach ((int i, Texture texture, SamplerState samplerState) in RegisteredSlots.Zip(previousTextures, previousSamplerStates))
             {
@@ -155,6 +160,7 @@ public static class EffectHelper
             previousDepthStencilState = null;
             previousRasterizerState = null;
 
+            disposed = true;
             GC.SuppressFinalize(this);
         }
     }

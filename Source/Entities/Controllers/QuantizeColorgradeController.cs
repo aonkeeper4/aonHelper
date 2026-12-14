@@ -12,7 +12,10 @@ public class QuantizeColorgradeController(
     public record struct Options(bool Quantize, bool Normalize)
     {
         public static Options From(EntityData data)
-            => new(data.Bool("quantize", data.Int("mode") is 0 or 2), data.Bool("normalize", data.Int("mode") is 1 or 2));
+        {
+            int mode = data.Int("mode"); // legacy
+            return new Options(data.Bool("quantize", mode is 0 or 2), data.Bool("normalize", mode is 1 or 2));
+        }
     }
     private readonly Options options = options;
 
@@ -103,11 +106,8 @@ public class QuantizeColorgradeController(
             float fromQuantization = optionsFrom?.Quantize is true ? 1f : 0f, toQuantization = optionsTo?.Quantize is true ? 1f : 0f;
             float fromNormalization = optionsFrom?.Normalize is true ? 1f : 0f, toNormalization = optionsTo?.Normalize is true ? 1f : 0f;
             
+            // shoutouts using statements
             using EffectHelper.ResetGraphicsDeviceOnDispose resetGraphicsDevice = new(Engine.Graphics.GraphicsDevice);
-            resetGraphicsDevice.AddSlots(1, 2);
-
-            Engine.Graphics.GraphicsDevice.SamplerStates[1] = SamplerState.LinearClamp;
-            Engine.Graphics.GraphicsDevice.SamplerStates[2] = SamplerState.LinearClamp;
             
             // i heard these were expensive to construct?
             Effect effect = aonHelperGFX.FxQuantizedColorgrade;
@@ -117,7 +117,9 @@ public class QuantizeColorgradeController(
             // essentially copy vanilla logic so mhh colorgrade triggers aren't broken
             if (from == to || percent <= 0f)
             {
+                Engine.Graphics.GraphicsDevice.SamplerStates[1] = SamplerState.LinearClamp;
                 Engine.Graphics.GraphicsDevice.Textures[1] = from.Texture.Texture_Safe;
+                resetGraphicsDevice.TrackSlot(1);
 
                 effect.CurrentTechnique = techniques["ColorGradeSingle"];
 
@@ -126,7 +128,9 @@ public class QuantizeColorgradeController(
             }
             else if (percent >= 1f)
             {
+                Engine.Graphics.GraphicsDevice.SamplerStates[1] = SamplerState.LinearClamp;
                 Engine.Graphics.GraphicsDevice.Textures[1] = to.Texture.Texture_Safe;
+                resetGraphicsDevice.TrackSlot(1);
 
                 effect.CurrentTechnique = techniques["ColorGradeSingle"];
 
@@ -135,8 +139,11 @@ public class QuantizeColorgradeController(
             }
             else
             {
+                Engine.Graphics.GraphicsDevice.SamplerStates[1] = SamplerState.LinearClamp;
                 Engine.Graphics.GraphicsDevice.Textures[1] = from.Texture.Texture_Safe;
+                Engine.Graphics.GraphicsDevice.SamplerStates[2] = SamplerState.LinearClamp;
                 Engine.Graphics.GraphicsDevice.Textures[2] = to.Texture.Texture_Safe;
+                resetGraphicsDevice.TrackSlots(1, 2);
 
                 effect.CurrentTechnique = techniques["ColorGrade"];
 

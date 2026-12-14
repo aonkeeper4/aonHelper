@@ -177,22 +177,21 @@ public class BlossomBlockRenderer(int depth) :
         
         Engine.Graphics.GraphicsDevice.SetRenderTarget(buffers.Blocks);
         Engine.Graphics.GraphicsDevice.Clear(Color.Transparent);
-        
-        using (new EffectHelper.ResetGraphicsDeviceOnDispose(Engine.Graphics.GraphicsDevice,
-            out EffectHelper.ResetGraphicsDeviceOnDispose.SlotRegistrar registrar))
-        {
-            Engine.Graphics.GraphicsDevice.Textures[registrar.Current] = GFX.Game[spritePath].Texture.Texture_Safe;
-            Engine.Graphics.GraphicsDevice.SamplerStates[registrar.Current] = SamplerState.PointClamp;
-            Engine.Graphics.GraphicsDevice.BlendState = BlendState.AlphaBlend;
-            Engine.Graphics.GraphicsDevice.RasterizerState = RasterizerState.CullNone;
 
-            Effect swirlDisplacementEffect = aonHelperGFX.FxSwirlDisplacement;
-            swirlDisplacementEffect.Parameters["time"].SetValue(timer);
-            swirlDisplacementEffect.Parameters["depth"].SetValue(Depth);
-            swirlDisplacementEffect.Parameters["swirl_config"].SetValue(new Vector4(minSwirlRadius, maxSwirlRadius, minSwirlSpeed, maxSwirlSpeed));
+        using EffectHelper.ResetGraphicsDeviceOnDispose resetGraphicsDevice = new(Engine.Graphics.GraphicsDevice);
 
-            GFX.DrawVertices(camera.Matrix, Vertices, vertexCount, swirlDisplacementEffect);
-        }
+        Engine.Graphics.GraphicsDevice.Textures[0] = GFX.Game[spritePath].Texture.Texture_Safe;
+        Engine.Graphics.GraphicsDevice.SamplerStates[0] = SamplerState.PointClamp;
+        Engine.Graphics.GraphicsDevice.BlendState = BlendState.AlphaBlend;
+        Engine.Graphics.GraphicsDevice.RasterizerState = RasterizerState.CullNone;
+        resetGraphicsDevice.TrackSlot(0);
+
+        Effect swirlDisplacementEffect = aonHelperGFX.FxSwirlDisplacement;
+        swirlDisplacementEffect.Parameters["time"].SetValue(timer);
+        swirlDisplacementEffect.Parameters["depth"].SetValue(Depth);
+        swirlDisplacementEffect.Parameters["swirl_config"].SetValue(new Vector4(minSwirlRadius, maxSwirlRadius, minSwirlSpeed, maxSwirlSpeed));
+
+        GFX.DrawVertices(camera.Matrix, Vertices, vertexCount, swirlDisplacementEffect);
     }
 
     public override void Render()
