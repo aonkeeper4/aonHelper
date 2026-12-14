@@ -121,7 +121,7 @@ public class QuantizeColorgradeController(
                 Engine.Graphics.GraphicsDevice.Textures[1] = from.Texture.Texture_Safe;
                 resetGraphicsDevice.TrackSlot(1);
 
-                effect.CurrentTechnique = techniques["ColorGradeSingle"];
+                effect.CurrentTechnique = techniques["color_grade_single"];
 
                 parameters["from_quantization"].SetValue(fromQuantization);
                 parameters["from_normalization"].SetValue(fromNormalization);
@@ -132,7 +132,7 @@ public class QuantizeColorgradeController(
                 Engine.Graphics.GraphicsDevice.Textures[1] = to.Texture.Texture_Safe;
                 resetGraphicsDevice.TrackSlot(1);
 
-                effect.CurrentTechnique = techniques["ColorGradeSingle"];
+                effect.CurrentTechnique = techniques["color_grade_single"];
 
                 parameters["from_quantization"].SetValue(toQuantization);
                 parameters["from_normalization"].SetValue(toNormalization);
@@ -145,7 +145,7 @@ public class QuantizeColorgradeController(
                 Engine.Graphics.GraphicsDevice.Textures[2] = to.Texture.Texture_Safe;
                 resetGraphicsDevice.TrackSlots(1, 2);
 
-                effect.CurrentTechnique = techniques["ColorGrade"];
+                effect.CurrentTechnique = techniques["color_grade_fade"];
 
                 parameters["from_quantization"].SetValue(fromQuantization);
                 parameters["from_normalization"].SetValue(fromNormalization);

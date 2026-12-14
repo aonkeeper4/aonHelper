@@ -11,7 +11,6 @@ sampler grade_to_sampler : register(s2);
 
 uniform float from_quantization = 0.0;
 uniform float to_quantization = 0.0;
-
 uniform float from_normalization = 0.0;
 uniform float to_normalization = 0.0;
 
