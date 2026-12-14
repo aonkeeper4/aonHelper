@@ -86,8 +86,11 @@ public static class HookHelper
     {
         public const BindingFlags PublicStatic = BindingFlags.Public | BindingFlags.Static;
         public const BindingFlags NonPublicStatic = BindingFlags.NonPublic | BindingFlags.Static;
+        public const BindingFlags UnknownVisibilityStatic = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static; // only use when visibility is not guaranteed
+
         public const BindingFlags PublicInstance = BindingFlags.Public | BindingFlags.Instance;
         public const BindingFlags NonPublicInstance = BindingFlags.NonPublic | BindingFlags.Instance;
+        public const BindingFlags UnknownVisibilityInstance = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance; // only use when visibility is not guaranteed
     }
     
     public class HookException(string message, Exception inner = null)

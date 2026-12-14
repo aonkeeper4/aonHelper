@@ -87,30 +87,7 @@ public static class EffectHelper
 
     public class ResetGraphicsDeviceOnDispose : IDisposable
     {
-        public class SlotRegistrar(ResetGraphicsDeviceOnDispose disposable, int start)
-        {
-            private readonly HashSet<int> registered = [];
-            public int[] Registered => registered.ToArray();
-
-            public int Current { get; private set; } = start;
-
-            public int Add(int slot)
-            {
-                if (!registered.Add(Current = slot))
-                    throw new InvalidOperationException("Cannot register the same slot multiple times!");
-
-                disposable.previousTextures.Add(disposable.graphicsDevice.Textures[Current]);
-                disposable.previousSamplerStates.Add(disposable.graphicsDevice.SamplerStates[Current]);
-
-                return Current;
-            }
-
-            public int Next()
-                => Add(Current + 1);
-        }
-
         private readonly GraphicsDevice graphicsDevice;
-        private readonly SlotRegistrar slotRegistrar;
 
         private List<Texture> previousTextures = [];
         private List<SamplerState> previousSamplerStates = [];
@@ -119,16 +96,39 @@ public static class EffectHelper
         private DepthStencilState previousDepthStencilState;
         private RasterizerState previousRasterizerState;
 
-        public ResetGraphicsDeviceOnDispose(GraphicsDevice graphicsDevice, out SlotRegistrar slotRegistrar,
-            int startingSlot = 0)
+        private readonly HashSet<int> registeredSlots = [];
+        public int[] RegisteredSlots => registeredSlots.ToArray();
+        public int CurrentSlot { get; private set; }
+
+        public ResetGraphicsDeviceOnDispose(GraphicsDevice graphicsDevice, int startingSlot = 0)
         {
             this.graphicsDevice = graphicsDevice;
-            this.slotRegistrar = slotRegistrar = new SlotRegistrar(this, startingSlot);
-
+            
             previousBlendState = this.graphicsDevice.BlendState;
             previousDepthStencilState = this.graphicsDevice.DepthStencilState;
             previousRasterizerState = this.graphicsDevice.RasterizerState;
+
+            CurrentSlot = startingSlot;
         }
+
+        public int AddSlot(int slot)
+        {
+            if (!registeredSlots.Add(CurrentSlot = slot))
+                throw new InvalidOperationException("Cannot register the same slot multiple times!");
+
+            previousTextures.Add(graphicsDevice.Textures[CurrentSlot]);
+            previousSamplerStates.Add(graphicsDevice.SamplerStates[CurrentSlot]);
+
+            return CurrentSlot;
+        }
+        public void AddSlots(params IEnumerable<int> slots)
+        {
+            foreach (int slot in slots)
+                AddSlot(slot);
+        }
+
+        public int NextSlot()
+            => AddSlot(CurrentSlot++);
 
         public void Dispose()
         {
@@ -139,7 +139,7 @@ public static class EffectHelper
             ObjectDisposedException.ThrowIf(previousDepthStencilState is null, this);
             ObjectDisposedException.ThrowIf(previousRasterizerState is null, this);
 
-            foreach ((int i, Texture texture, SamplerState samplerState) in slotRegistrar.Registered.Zip(previousTextures, previousSamplerStates))
+            foreach ((int i, Texture texture, SamplerState samplerState) in RegisteredSlots.Zip(previousTextures, previousSamplerStates))
             {
                 graphicsDevice.Textures[i] = texture;
                 graphicsDevice.SamplerStates[i] = samplerState;

@@ -5,17 +5,9 @@ texture tex : register(t0);
 sampler tex_sampler : register(s0);
 
 texture grade_from : register(t1);
-sampler grade_from_sampler : register(s1)
-{
-    AddressU = Clamp;
-    AddressV = Clamp;
-};
+sampler grade_from_sampler : register(s1);
 texture grade_to : register(t2);
-sampler grade_to_sampler : register(s2)
-{
-    AddressU = Clamp;
-    AddressV = Clamp;
-};
+sampler grade_to_sampler : register(s2);
 
 uniform float from_quantization = 0.0;
 uniform float to_quantization = 0.0;
@@ -79,14 +71,14 @@ float4 pixel_shader_single(float4 position : SV_POSITION0, float4 color : COLOR0
     return float4(lerp(sample_0, sample_1, filtered_offset_b) * tex_color.a, tex_color.a);
 }
 
-technique ColorGrade
+technique color_grade_fade
 {
     pass
     {
         PixelShader = compile ps_3_0 pixel_shader_fade();
     }
 }
-technique ColorGradeSingle
+technique color_grade_single
 {
     pass
     {

@@ -4,28 +4,29 @@ namespace Celeste.Mod.aonHelper.Entities.Controllers;
 [Tracked]
 public class QuantizeColorgradeController(
     string affectedColorgrades,
-    bool quantize, bool normalize) : Controller<QuantizeColorgradeController>
+    QuantizeColorgradeController.Options options) : Controller<QuantizeColorgradeController>
 {
     private readonly string[] affectedColorgrades = affectedColorgrades.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     private readonly bool affectAll = affectedColorgrades.Contains('*');
 
-    private readonly bool quantize = quantize, normalize = normalize;
+    public record struct Options(bool Quantize, bool Normalize)
+    {
+        public static Options From(EntityData data)
+            => new(data.Bool("quantize", data.Int("mode") is 0 or 2), data.Bool("normalize", data.Int("mode") is 1 or 2));
+    }
+    private readonly Options options = options;
 
     public override bool ControllerActive => base.ControllerActive
         && (affectedColorgrades.Length > 0 || affectAll)
-        && (quantize || normalize);
+        && (options.Quantize || options.Normalize);
     
     public QuantizeColorgradeController(EntityData data, Vector2 offset)
-        : this(
-            data.String("affectedColorgrades", "*"),
-            data.Bool("quantize", data.Int("mode") is 0 or 2), data.Bool("normalize", data.Int("mode") is 1 or 2))
+        : this(data.String("affectedColorgrades", "*"), Options.From(data))
     { }
 
-    private static (bool, bool)? OptionsFor(MTexture colorgrade)
+    private static Options? OptionsFor(MTexture colorgrade)
         => GetControllers(Engine.Scene as Level) is { Length: > 0 } controllers
-            ? controllers.FirstOrDefault(c => c.affectAll || c.affectedColorgrades.Contains(colorgrade.AtlasPath)) is { } controller
-                ? (controller.quantize, controller.normalize)
-                : null
+            ? controllers.FirstOrDefault(c => c.affectAll || c.affectedColorgrades.Contains(colorgrade.AtlasPath))?.options
             : null;
     
     #region Hooks
@@ -59,6 +60,7 @@ public class QuantizeColorgradeController(
     {
         ILCursor cursor = new(il);
 
+        // todo: we probably don't need to replace this whole thing
         /*
          * IL_0043: ldarg.2
          * IL_0044: ldc.r4 0.0
@@ -95,16 +97,22 @@ public class QuantizeColorgradeController(
         {
             if (!ShouldUseCustomEffect())
                 return false;
+            
+            Options? optionsFrom = OptionsFor(from);
+            Options? optionsTo = OptionsFor(to);
+            float fromQuantization = optionsFrom?.Quantize is true ? 1f : 0f, toQuantization = optionsTo?.Quantize is true ? 1f : 0f;
+            float fromNormalization = optionsFrom?.Normalize is true ? 1f : 0f, toNormalization = optionsTo?.Normalize is true ? 1f : 0f;
+            
+            using EffectHelper.ResetGraphicsDeviceOnDispose resetGraphicsDevice = new(Engine.Graphics.GraphicsDevice);
+            resetGraphicsDevice.AddSlots(1, 2);
 
+            Engine.Graphics.GraphicsDevice.SamplerStates[1] = SamplerState.LinearClamp;
+            Engine.Graphics.GraphicsDevice.SamplerStates[2] = SamplerState.LinearClamp;
+            
             // i heard these were expensive to construct?
             Effect effect = aonHelperGFX.FxQuantizedColorgrade;
             EffectParameterCollection parameters = effect.Parameters;
             EffectTechniqueCollection techniques = effect.Techniques;
-
-            (bool quantize, bool normalize)? optionsFrom = OptionsFor(from);
-            (bool quantize, bool normalize)? optionsTo = OptionsFor(to);
-            float fromQuantization = optionsFrom?.quantize is true ? 1f : 0f, toQuantization = optionsTo?.quantize is true ? 1f : 0f;
-            float fromNormalization = optionsFrom?.normalize is true ? 1f : 0f, toNormalization = optionsTo?.normalize is true ? 1f : 0f;
 
             // essentially copy vanilla logic so mhh colorgrade triggers aren't broken
             if (from == to || percent <= 0f)

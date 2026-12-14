@@ -159,8 +159,9 @@ public static class GlobalHelper
         => new(levelData.Name, entityData.ID + (isTrigger ? 10_000_000 : 0));
 
     // jaaaa why is this internal
+    // todo: change when #1182 reaches stable
     private static readonly MethodInfo m_EntityRegistry_RegisterSidToTypeConnection
-        = typeof(EntityRegistry).GetMethod("RegisterSidToTypeConnection", HookHelper.Bind.NonPublicStatic)!;
+        = typeof(EntityRegistry).GetMethod("RegisterSidToTypeConnection", HookHelper.Bind.UnknownVisibilityStatic)!;
     private static void RegisterSidToTypeConnection(string entitySID, Type type)
         => m_EntityRegistry_RegisterSidToTypeConnection.Invoke(null, [entitySID, type]);
 
