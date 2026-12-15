@@ -42,7 +42,6 @@ public static class Extensions
             string value = data.Attr(key);
             return string.IsNullOrEmpty(value) ? null : Calc.HexToColor(value);
         }
-
         public Color[] HexColorArray(string key, Color[] defaultValue = null)
         {
             string value = data.Attr(key);
@@ -63,7 +62,6 @@ public static class Extensions
         // `%`, but it behaves nicely with negative numbers (why does only python do this correctly?)
         public static float Mod(float x, float m)
             => (x % m + m) % m;
-
         public static int Mod(int x, int m)
             => (x % m + m) % m;
     }
@@ -82,7 +80,6 @@ public static class Extensions
         public bool ContainsMatchingSID(string sid)
             => mapData.Levels.SelectMany(levelData => levelData.Entities).Any(entityData => entityData.Name == sid)
                || mapData.Levels.SelectMany(levelData => levelData.Triggers).Any(entityData => entityData.Name == sid);
-
         public bool ContainsMatchingSID(Func<string, bool> predicate)
             => mapData.Levels.SelectMany(levelData => levelData.Entities).Any(entityData => predicate(entityData.Name))
                || mapData.Levels.SelectMany(levelData => levelData.Triggers).Any(entityData => predicate(entityData.Name));

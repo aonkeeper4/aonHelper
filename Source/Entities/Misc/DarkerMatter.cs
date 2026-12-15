@@ -226,10 +226,8 @@ public class DarkerMatter : Entity
 
     public static int StDarkerMatter { get; private set; } = -1;
 
-    private class DarkerMatterComponent() : TypeRestrictedComponent<Player>(false, false)
+    private class DarkerMatterComponent() : TypeRestrictedComponent<DarkerMatterComponent, Player>(false, false)
     {
-        protected override string Name => nameof(DarkerMatterComponent);
-
         public DarkerMatter LastDarkerMatter;
 
         public const float StopGraceThreshold = 0.01f;

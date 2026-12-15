@@ -5,10 +5,8 @@ namespace Celeste.Mod.aonHelper.Entities.Controllers;
 public class LightningCornerboostController(bool always, ConditionHelper.Condition condition)
     : ConditionalController<LightningCornerboostController>(condition)
 {
-    private class LightningSolidComponent(LightningCornerboostController controller) : TypeRestrictedComponent<Lightning>(true, false)
+    private class LightningSolidComponent(LightningCornerboostController controller) : TypeRestrictedComponent<LightningSolidComponent, Lightning>(true, false)
     {
-        protected override string Name => nameof(LightningSolidComponent);
-        
         private Solid solid;
         private static readonly Vector2 SolidOffset = new(3f, 4f);
 

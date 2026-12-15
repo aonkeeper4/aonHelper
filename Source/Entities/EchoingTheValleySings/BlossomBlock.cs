@@ -9,10 +9,8 @@ public class BlossomBlock : Solid
     private const float AmbientParticleInterval = 1f, AmbientParticleChance = 0.1f;
     
     public class BlossomBlockGroupData(float width, float height, Vector2 center, Vector2 scaleStrength)
-        : TypeRestrictedComponent<BlossomBlock>(false, false)
+        : TypeRestrictedComponent<BlossomBlockGroupData, BlossomBlock>(false, false)
     {
-        protected override string Name => nameof(BlossomBlockGroupData);
-
         public readonly float Width = width, Height = height;
         public readonly Vector2 Center = center;
 

@@ -31,32 +31,33 @@ public static class EffectHelper
     {
         Atlas atlas = new() { Sources = [] };
 
-        if (Everest.Content.TryGet<AssetTypeXml>(path, out ModAsset asset))
+        if (!Everest.Content.TryGet<AssetTypeXml>(path, out ModAsset asset))
         {
-            string directory = Path.GetDirectoryName(path);
-
-            XmlDocument xml = new();
-            xml.Load(asset.Stream);
-            atlas.LoadXmlData(xml, directory);
-            
-            return atlas;
+            Logger.Warn(LogID, $"Failed to find atlas data file at '{path}'!");
+            return null;
         }
-        
-        Logger.Warn(LogID, $"Failed to find atlas data file at {path}!");
-        return null;
+
+        string directory = Path.GetDirectoryName(path);
+
+        XmlDocument xml = new();
+        xml.Load(asset.Stream);
+        LoadXmlDataFor(atlas, xml, directory);
+            
+        return atlas;
     }
 
-    private static void LoadXmlData(this Atlas atlas, XmlDocument xml, string directory)
+    private static void LoadXmlDataFor(Atlas atlas, XmlDocument xml, string directory)
     {
         foreach (XmlElement tex in xml["atlas"])
         {
+            // todo: is this correct?
             string sourcePath = Path.Combine(directory, tex.GetAttribute("n")).Replace('\\', '/');
             if (!Everest.Content.TryGet(sourcePath, out ModAsset asset))
             {
-                Logger.Warn(LogID, $"Failed to find atlas source image at {sourcePath}, skipping!");
+                Logger.Warn(LogID, $"Failed to find atlas source image at '{sourcePath}', skipping!");
                 continue;
             }
-            
+        
             VirtualTexture virtualTexture = VirtualContent.CreateTexture(asset);
             MTexture source = new(virtualTexture) { Atlas = atlas };
             atlas.Sources.Add(virtualTexture);
@@ -64,7 +65,7 @@ public static class EffectHelper
             foreach (XmlElement img in tex)
             {
                 string name = img.Attr("n");
-                
+            
                 int x = img.AttrInt("x");
                 int y = img.AttrInt("y");
                 int w = img.AttrInt("w");

@@ -1,16 +1,16 @@
 namespace Celeste.Mod.aonHelper.Components;
 
-public class TypeRestrictedComponent<TEntity>(bool active, bool visible) : Component(active, visible)
+// having another generic parameter is unnecessary but blehhh
+public class TypeRestrictedComponent<TSelf, TEntity>(bool active, bool visible) : Component(active, visible)
+    where TSelf : TypeRestrictedComponent<TSelf, TEntity>
     where TEntity : Entity
 {
-    protected virtual string Name => nameof(TypeRestrictedComponent<>);
-    
     public new TEntity Entity => EntityAs<TEntity>();
     
     public override void Added(Entity entity)
     {
         if (entity is not TEntity)
-            throw new InvalidOperationException($"{Name} added to non-{typeof(TEntity)} entity!");
+            throw new InvalidOperationException($"{typeof(TSelf)} added to non-{typeof(TEntity)} entity!");
         
         base.Added(entity);
     }

@@ -337,10 +337,8 @@ public class SoundWave : Entity
 
     #region Hooks
 
-    private class SoundWaveTriggerable() : TypeRestrictedComponent<Solid>(true, false)
+    private class SoundWaveTriggerable() : TypeRestrictedComponent<SoundWaveTriggerable, Solid>(true, false)
     {
-        protected override string Name => nameof(SoundWaveTriggerable);
-
         private enum TriggerState
         {
             Waiting,

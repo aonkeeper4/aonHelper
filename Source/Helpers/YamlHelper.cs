@@ -31,7 +31,7 @@ public static class YamlHelper
             if (value is null)
                 return true;
 
-            // the exception will be wrapped in a YamlException by NodeValueDeserializer.DeserializeValue
+            // the exception will be wrapped in a YamlException by `NodeValueDeserializer.DeserializeValue`
             ValidationContext context = new(value, null, null);
             Validator.ValidateObject(value, context, true);
             return true;
