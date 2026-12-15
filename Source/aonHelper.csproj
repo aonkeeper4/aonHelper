@@ -38,8 +38,8 @@
 
     <!-- references from the mod cache -->
     <PropertyGroup>
-        <ModCachePrefix Condition="$(ModCachePrefix) == '' And '$(CelestePrefix)' == 'lib-stripped'">lib-stripped</ModCachePrefix>
-        <ModCachePrefix Condition="$(ModCachePrefix) == ''">$(CelestePrefix)\Mods\Cache</ModCachePrefix>
+        <ModCachePrefix Condition="$(ModCachePrefix) == '' And Exists('..\..\..\Celeste.dll')">..\..\Cache</ModCachePrefix>
+        <ModCachePrefix Condition="$(ModCachePrefix) == ''">lib-stripped</ModCachePrefix>
     </PropertyGroup>
     <ItemGroup>
         <Reference Include="$(ModCachePrefix)\DzhakeHelper.DzhakeHelper.dll" Private="false" />
