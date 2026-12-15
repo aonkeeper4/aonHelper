@@ -365,5 +365,5 @@ MigrationBackup/
 Audio/
 
 # Referenced DLLs / tools
-Source/lib/
-Source/lib-stripped/
+lib/
+lib-stripped/

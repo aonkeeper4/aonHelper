@@ -25,7 +25,7 @@ uniform float4x4 World;
 // https://www.shadertoy.com/view/4djSRW
 float3 pseudo_noise(float3 position)
 {
-    float3 pseudo = frac(position * float3(.1031, .1030, .0973));
+    float3 pseudo = frac(position * float3(0.1031, 0.1030, 0.0973));
     pseudo += dot(pseudo, pseudo.yxz + 33.33);
     return frac((pseudo.xxy + pseudo.yxx) * pseudo.zyx);
 }

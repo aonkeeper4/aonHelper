@@ -51,7 +51,7 @@
         <EffectFiles Include="..\Effects\**\*.fx" />
     </ItemGroup>
     <PropertyGroup>
-        <EffectCompilerPath>\home\aonkeeper4\.wine\drive_c\Program Files\Microsoft DirectX SDK (June 2010)\Utilities\bin\x86\fxc.exe</EffectCompilerPath>
+        <EffectCompilerPath>..\Effects\lib\fxc.exe</EffectCompilerPath>
     </PropertyGroup>
     <Target Name="GetWineStatus" Condition="Exists('$(EffectCompilerPath)')" BeforeTargets="Build">
         <Exec Command="wine --version" IgnoreExitCode="true">
