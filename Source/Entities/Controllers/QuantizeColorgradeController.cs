@@ -101,13 +101,9 @@ public class QuantizeColorgradeController(
             if (!ShouldUseCustomEffect())
                 return false;
             
-            Options? optionsFrom = OptionsFor(from);
-            Options? optionsTo = OptionsFor(to);
+            Options? optionsFrom = OptionsFor(from), optionsTo = OptionsFor(to);
             float fromQuantization = optionsFrom?.Quantize is true ? 1f : 0f, toQuantization = optionsTo?.Quantize is true ? 1f : 0f;
             float fromNormalization = optionsFrom?.Normalize is true ? 1f : 0f, toNormalization = optionsTo?.Normalize is true ? 1f : 0f;
-            
-            // shoutouts using statements
-            using EffectHelper.ResetGraphicsDeviceOnDispose resetGraphicsDevice = new(Engine.Graphics.GraphicsDevice);
             
             // i heard these were expensive to construct?
             Effect effect = aonHelperGFX.FxQuantizedColorgrade;
@@ -115,11 +111,11 @@ public class QuantizeColorgradeController(
             EffectTechniqueCollection techniques = effect.Techniques;
 
             // essentially copy vanilla logic so mhh colorgrade triggers aren't broken
+            // we also need to make sure the sampler states are correct. hopefully this doesn't break anything?
             if (from == to || percent <= 0f)
             {
                 Engine.Graphics.GraphicsDevice.SamplerStates[1] = SamplerState.LinearClamp;
                 Engine.Graphics.GraphicsDevice.Textures[1] = from.Texture.Texture_Safe;
-                resetGraphicsDevice.TrackSlot(1);
 
                 effect.CurrentTechnique = techniques["color_grade_single"];
 
@@ -130,7 +126,6 @@ public class QuantizeColorgradeController(
             {
                 Engine.Graphics.GraphicsDevice.SamplerStates[1] = SamplerState.LinearClamp;
                 Engine.Graphics.GraphicsDevice.Textures[1] = to.Texture.Texture_Safe;
-                resetGraphicsDevice.TrackSlot(1);
 
                 effect.CurrentTechnique = techniques["color_grade_single"];
 
@@ -143,7 +138,6 @@ public class QuantizeColorgradeController(
                 Engine.Graphics.GraphicsDevice.Textures[1] = from.Texture.Texture_Safe;
                 Engine.Graphics.GraphicsDevice.SamplerStates[2] = SamplerState.LinearClamp;
                 Engine.Graphics.GraphicsDevice.Textures[2] = to.Texture.Texture_Safe;
-                resetGraphicsDevice.TrackSlots(1, 2);
 
                 effect.CurrentTechnique = techniques["color_grade_fade"];
 
@@ -168,5 +162,5 @@ public class QuantizeColorgradeController(
             && TryGetController(level, out _)
             && aonHelperGFX.FxQuantizedColorgrade is { IsDisposed: false };
 
-#endregion
+    #endregion
 }
