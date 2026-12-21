@@ -23,10 +23,8 @@ public abstract class Renderer<TSelf, TRendered, TBuffers, TController> : Entity
         static abstract TSelf Create(int rendererDepth);
     }
     
-    public class Rendered(int? overrideDepth = null, Func<Camera, bool> isVisible = null) : TypeRestrictedComponent<TRendered>(false, false)
+    public class Rendered(int? overrideDepth = null, Func<Camera, bool> isVisible = null) : TypeRestrictedComponent<Rendered, TRendered>(false, false)
     {
-        protected override string Name => $"{typeof(TSelf)}.{nameof(Rendered)}";
-
         public readonly Func<Camera, bool> IsVisible = isVisible;
         
         public TSelf Renderer { get; private set; }
