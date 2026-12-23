@@ -254,7 +254,6 @@ public class IceZipMover : Solid
 
 		this.breakEarly = breakEarly;
         this.dashActivated = dashActivated;
-        this.dashHitSfx = dashHitSfx;
         this.dashHitPitch = dashHitPitch;
 
         if (this.dashActivated)
@@ -281,6 +280,7 @@ public class IceZipMover : Solid
 		this.moveSfx = SFX.EventnameByHandle(moveSfx);
 		this.breakSfx = SFX.EventnameByHandle(breakSfx);
 		this.respawnSfx = SFX.EventnameByHandle(respawnSfx);
+        this.dashHitSfx = SFX.EventnameByHandle(dashHitSfx);
 		
 		Add(new Coroutine(Sequence()));
 		Add(new LightOcclude());
