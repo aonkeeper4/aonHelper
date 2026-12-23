@@ -267,7 +267,9 @@ public class IceZipMover : Solid
             OnDashCollide = DashCollide;
             Add(impactWiggler = Wiggler.Create(0.75f, 2.5f, (t) =>
             {
+                Vector2 prevVisualOffset = visualOffset;
                 visualOffset = impactDirection * t * ImpactDistance;
+                OnShake(visualOffset - prevVisualOffset);
             }));
         }
 		
