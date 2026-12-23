@@ -30,6 +30,7 @@ iceZipMover.placements = {
             dashActivated = false,
             dashHitSfx = "event:/game/03_resort/fallblock_wood_impact",
             dashHitPitch = 1.25,
+            respawnTime = 1.6,
         }
     },
     {
@@ -51,6 +52,7 @@ iceZipMover.placements = {
             dashActivated = false,
             dashHitSfx = "event:/game/03_resort/fallblock_wood_impact",
             dashHitPitch = 1.25,
+            respawnTime = 1.6,
         }
     },
 }
@@ -61,7 +63,8 @@ iceZipMover.fieldOrder = {
     "spriteDir", "ropeColor", "ropeLightColor",
     "sparkParticleColor", "breakParticleColor", "breakParticleFadeColor",
     "surfaceIndex", "moveSfx", "breakSfx", "respawnSfx",
-    "dashActivated", "dashHitSfx"
+    "dashActivated", "dashHitSfx",
+    "respawnTime",
 }
 iceZipMover.fieldInformation = {
     ropeColor = {
