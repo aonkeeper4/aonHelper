@@ -240,6 +240,8 @@ public class IceZipMover : Solid
     private Vector2 visualOffset;
 
     private float respawnTime;
+
+    private readonly LightOcclude lightOccluder;
     public IceZipMover(Vector2 position, int width, int height,
 		Vector2 target, bool breakEarly,
 		string spriteDir, Color ropeColor, Color ropeLightColor,
@@ -289,7 +291,7 @@ public class IceZipMover : Solid
         this.dashHitSfx = SFX.EventnameByHandle(dashHitSfx);
 
         Add(new Coroutine(Sequence()));
-		Add(new LightOcclude());
+		Add(lightOccluder = new LightOcclude(alpha: 1f));
 	}
 
 	public IceZipMover(EntityData data, Vector2 offset)
@@ -561,7 +563,8 @@ public class IceZipMover : Solid
 			}
 			Depth = -9000;
 			Collidable = true;
-			broken = false;
+            lightOccluder.Alpha = 1f;
+            broken = false;
 			yield return 0.35f;
 			
 			EnableStaticMovers();
@@ -577,7 +580,8 @@ public class IceZipMover : Solid
 		Input.Rumble(RumbleStrength.Light, RumbleLength.Medium);
 		
 		Collidable = false;
-		DisableStaticMovers();
+        lightOccluder.Alpha = 0f;
+        DisableStaticMovers();
 		broken = true;
 
 		for (int x = 0; x < Width; x += 8)
