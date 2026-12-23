@@ -548,6 +548,10 @@ public class IceZipMover : Solid
 			Depth = 8990;
 			MoveToNaive(start);
 			reformed = false;
+
+            //don't respawn if respawnTime is negative
+            if (respawnTime < 0f) yield break;
+
 			yield return respawnTime;
 			while (CollideCheck<Actor>() || CollideCheck<Solid>())
 				yield return null;
