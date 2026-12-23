@@ -26,7 +26,10 @@ iceZipMover.placements = {
             surfaceIndex = 8,
             moveSfx = "event:/game/01_forsaken_city/zip_mover",
             breakSfx = "event:/game/09_core/iceblock_touch",
-            respawnSfx = "event:/game/09_core/iceblock_reappear"
+            respawnSfx = "event:/game/09_core/iceblock_reappear",
+            dashActivated = false,
+            dashHitSfx = "event:/game/03_resort/fallblock_wood_impact",
+            dashHitPitch = 1.25,
         }
     },
     {
@@ -44,7 +47,10 @@ iceZipMover.placements = {
             surfaceIndex = 8,
             moveSfx = "event:/game/01_forsaken_city/zip_mover",
             breakSfx = "event:/game/09_core/iceball_break",
-            respawnSfx = "event:/game/09_core/iceblock_reappear"
+            respawnSfx = "event:/game/09_core/iceblock_reappear",
+            dashActivated = false,
+            dashHitSfx = "event:/game/03_resort/fallblock_wood_impact",
+            dashHitPitch = 1.25,
         }
     },
 }
@@ -54,7 +60,8 @@ iceZipMover.fieldOrder = {
     "breakEarly",
     "spriteDir", "ropeColor", "ropeLightColor",
     "sparkParticleColor", "breakParticleColor", "breakParticleFadeColor",
-    "surfaceIndex", "moveSfx", "breakSfx", "respawnSfx"
+    "surfaceIndex", "moveSfx", "breakSfx", "respawnSfx",
+    "dashActivated", "dashHitSfx"
 }
 iceZipMover.fieldInformation = {
     ropeColor = {

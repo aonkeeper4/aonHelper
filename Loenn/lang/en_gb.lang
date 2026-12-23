@@ -282,6 +282,9 @@ entities.aonHelper/IceZipMover.attributes.description.surfaceIndex=The surface i
 entities.aonHelper/IceZipMover.attributes.description.moveSfx=The event to play when this Ice Zip Mover moves.
 entities.aonHelper/IceZipMover.attributes.description.breakSfx=The event to play when this Ice Zip Mover breaks.
 entities.aonHelper/IceZipMover.attributes.description.respawnSfx=The event to play when this Ice Zip Mover respawns.
+entities.aonHelper/IceZipMover.attributes.description.dashActivated=Whether this Ice Zip Mover is activated by dashing onto it, rather than being grabbed or stood on.
+entities.aonHelper/IceZipMover.attributes.description.dashHitSfx=The event to play when this Ice Zip Mover is hit by a dash.\nDoes nothing if "Dash Activated" is disabled.
+entities.aonHelper/IceZipMover.attributes.description.dashHitPitch=How pitched up or down the Dash Hit sound should be, as a multiplier.
 
 # Taiko Drum
 entities.aonHelper/TaikoDrum.placements.name.taiko_drum_horizontal=Taiko Drum (Horizontal)
