@@ -2,6 +2,7 @@ local utils = require("utils")
 local drawableNinePatch = require("structs.drawable_nine_patch")
 local drawableSprite = require("structs.drawable_sprite")
 local drawableLine = require("structs.drawable_line")
+local celesteEnums = require("consts.celeste_enums")
 
 local iceZipMover = {}
 
@@ -16,7 +17,6 @@ iceZipMover.placements = {
         data = {
             width = 16,
             height = 16,
-            breakEarly = false,
             spriteDir = "",
             ropeColor = "663931",
             ropeLightColor = "9b6157",
@@ -27,10 +27,10 @@ iceZipMover.placements = {
             moveSfx = "event:/game/01_forsaken_city/zip_mover",
             breakSfx = "event:/game/09_core/iceblock_touch",
             respawnSfx = "event:/game/09_core/iceblock_reappear",
-            dashActivated = false,
             dashHitSfx = "event:/game/03_resort/fallblock_wood_impact",
-            dashHitPitch = 1.25,
-            respawnTime = 1.6,
+            breakEarly = false,
+            dashActivated = false,
+            respawnTime = 1.6
         }
     },
     {
@@ -38,7 +38,6 @@ iceZipMover.placements = {
         data = {
             width = 16,
             height = 16,
-            breakEarly = true,
             spriteDir = "",
             ropeColor = "663931",
             ropeLightColor = "9b6157",
@@ -49,22 +48,20 @@ iceZipMover.placements = {
             moveSfx = "event:/game/01_forsaken_city/zip_mover",
             breakSfx = "event:/game/09_core/iceball_break",
             respawnSfx = "event:/game/09_core/iceblock_reappear",
-            dashActivated = false,
             dashHitSfx = "event:/game/03_resort/fallblock_wood_impact",
-            dashHitPitch = 1.25,
-            respawnTime = 1.6,
+            breakEarly = true,
+            dashActivated = false,
+            respawnTime = 1.6
         }
     },
 }
 
 iceZipMover.fieldOrder = {
     "x", "y", "width", "height",
-    "breakEarly",
     "spriteDir", "ropeColor", "ropeLightColor",
     "sparkParticleColor", "breakParticleColor", "breakParticleFadeColor",
-    "surfaceIndex", "moveSfx", "breakSfx", "respawnSfx",
-    "dashActivated", "dashHitSfx",
-    "respawnTime",
+    "surfaceIndex", "moveSfx", "breakSfx", "respawnSfx", "dashHitSfx",
+    "breakEarly", "dashActivated", "respawnTime"
 }
 iceZipMover.fieldInformation = {
     ropeColor = {
@@ -83,7 +80,9 @@ iceZipMover.fieldInformation = {
         fieldType = "color"
     },
     surfaceIndex = {
-        fieldType = "integer"
+        fieldType = "integer",
+        options = celesteEnums.tileset_sound_ids,
+        editable = false
     }
 }
 
@@ -92,8 +91,6 @@ local ninePatchOptions = {
     borderMode = "repeat",
     fillMode = "repeat"
 }
-
-local defaultSpriteDir = "objects/aonHelper/iceZipMover"
 
 function iceZipMover.sprite(room, entity)
     local x, y = entity.x or 0, entity.y or 0
@@ -106,7 +103,7 @@ function iceZipMover.sprite(room, entity)
     local centerX, centerY = x + halfWidth, y + halfHeight
     local centerNodeX, centerNodeY = nodeX + halfWidth, nodeY + halfHeight
 
-    local spriteDir = (entity.spriteDir or "") ~= "" and entity.spriteDir or defaultSpriteDir
+    local spriteDir = (entity.spriteDir or "") ~= "" and entity.spriteDir or "objects/aonHelper/iceZipMover"
     local blockTexture = spriteDir .. "/block"
     local crystalTexture = spriteDir .. "/center00"
     local cogTexture = spriteDir .. "/cog"

@@ -271,7 +271,6 @@ entities.aonHelper/IceZipMover.placements.name.normal=Ice Zip Mover
 entities.aonHelper/IceZipMover.placements.description.normal=A Zip Mover that starts sinking and eventually breaks once it reaches its destination, similar to an Ice Crumble Block.
 entities.aonHelper/IceZipMover.placements.name.break_early=Ice Zip Mover (Break Early)
 entities.aonHelper/IceZipMover.placements.description.break_early=A Zip Mover that breaks once it reaches its destination, similar to an Ice Crumble Block.
-entities.aonHelper/IceZipMover.attributes.description.breakEarly=Whether this Ice Zip Mover should break before sinking.
 entities.aonHelper/IceZipMover.attributes.description.spriteDir=A path to custom sprites to use for this entity, relative to Graphics/Atlases/Gameplay. The specified folder must contain the following images:\n- block.png: Used for the Ice Zip Mover itself.\n- cog.png: Used for the cogs of the Ice Zip Mover.\n- center00.png through center11.png: Used for the center crystal.\n- debris00.png through debris03.png: Used for the debris when the Ice Zip Mover breaks and reforms.\nIf left empty, the default sprites will be used.
 entities.aonHelper/IceZipMover.attributes.description.ropeLight=The color of the rope of this Ice Zip Mover.
 entities.aonHelper/IceZipMover.attributes.description.ropeLightColor=The highlight color of the rope of this Ice Zip Mover.
@@ -282,9 +281,9 @@ entities.aonHelper/IceZipMover.attributes.description.surfaceIndex=The surface i
 entities.aonHelper/IceZipMover.attributes.description.moveSfx=The event to play when this Ice Zip Mover moves.
 entities.aonHelper/IceZipMover.attributes.description.breakSfx=The event to play when this Ice Zip Mover breaks.
 entities.aonHelper/IceZipMover.attributes.description.respawnSfx=The event to play when this Ice Zip Mover respawns.
-entities.aonHelper/IceZipMover.attributes.description.dashActivated=Whether this Ice Zip Mover is activated by dashing onto it, rather than being grabbed or stood on.
 entities.aonHelper/IceZipMover.attributes.description.dashHitSfx=The event to play when this Ice Zip Mover is hit by a dash.\nDoes nothing if "Dash Activated" is disabled.
-entities.aonHelper/IceZipMover.attributes.description.dashHitPitch=How pitched up or down the Dash Hit sound should be, as a multiplier.
+entities.aonHelper/IceZipMover.attributes.description.breakEarly=Whether this Ice Zip Mover should break before sinking.
+entities.aonHelper/IceZipMover.attributes.description.dashActivated=Whether this Ice Zip Mover is activated by dashing onto it, rather than being grabbed or stood on.
 entities.aonHelper/IceZipMover.attributes.description.respawnTime=How long it takes for this Ice Zip Mover to respawn. If negative, it will not respawn.
 
 # Taiko Drum
