@@ -111,10 +111,7 @@ function linkedIceBallBlock.selection(room, entity)
 
     local nodes = entity.nodes or { { x = 0, y = 0 } }
 
-    local theme = getTheme(entity)
-
     local mainRectangle = utils.rectangle(x, y, width, height)
-
     local nodeRectangles = {}
     for _, node in ipairs(nodes) do
         local nodeX, nodeY = node.x or 0, node.y or 0

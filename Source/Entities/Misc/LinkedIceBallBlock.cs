@@ -24,7 +24,7 @@ public class LinkedIceBallBlock : Solid
 
             this.parent = parent;
 
-            Add(sprite = BuildSprite($"{parent.spriteDir}/iceBall"));
+            Add(sprite = BuildSprite(parent.spriteDir + "/iceBall"));
 
             Add(new PlayerCollider(OnPlayer));
             Add(new PlayerCollider(OnBounce, new Hitbox(16f, 6f, -8f, -3f)));
@@ -84,7 +84,7 @@ public class LinkedIceBallBlock : Solid
             Collidable = false;
             Broken = true;
 
-            Audio.Play($"{parent.sfxPath}_iceball_break", Position);
+            Audio.Play(parent.sfxPath + "_iceball_break", Position);
             sprite.Play("shatter");
             SceneAs<Level>().Particles.Emit(parent.P_IceBallBreak, 12, Center, Vector2.One * 6f);
 
@@ -307,7 +307,7 @@ public class LinkedIceBallBlock : Solid
             level.Shake();
 
             EmitParticles(level.ParticlesFG, P_Break);
-            Audio.Play($"{sfxPath}_break", Center);
+            Audio.Play(sfxPath + "_break", Center);
             for (int i = 0; i < Width / 8f; i++)
             for (int j = 0; j < Height / 8f; j++)
                 level.Add(Engine.Pooler.Create<Debris>().Init(Position + new Vector2(i * 8f + 4f, j * 8f + 4f), tileType, true).BlastFrom(Center));
@@ -327,7 +327,7 @@ public class LinkedIceBallBlock : Solid
             cracks.Regenerate();
 
             EmitParticles(level.Particles, P_Crack);
-            Audio.Play($"{sfxPath}_crack", Center);
+            Audio.Play(sfxPath + "_crack", Center);
 
             centerSprite.Play("flash", true);
         }
