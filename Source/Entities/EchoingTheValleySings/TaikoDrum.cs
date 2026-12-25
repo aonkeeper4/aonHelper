@@ -300,7 +300,7 @@ public class TaikoDrum : Solid
     }
 
     private DashCollisionResults OnDashCollision(Player player, Vector2 direction)
-    { 
+    {
         if (player.StateMachine.State == Player.StRedDash)
             player.StateMachine.State = Player.StNormal;
         

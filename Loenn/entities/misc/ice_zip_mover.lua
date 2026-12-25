@@ -9,8 +9,9 @@ local iceZipMover = {}
 iceZipMover.name = "aonHelper/IceZipMover"
 iceZipMover.depth = -9000
 iceZipMover.nodeVisibility = "never"
-iceZipMover.nodeLimits = {1, 1}
-iceZipMover.warnBelowSize = {16, 16}
+iceZipMover.nodeLimits = { 1, 1 }
+iceZipMover.warnBelowSize = { 16, 16 }
+
 iceZipMover.placements = {
     {
         name = "normal",
@@ -86,6 +87,18 @@ iceZipMover.fieldInformation = {
     }
 }
 
+local function getTheme(entity)
+    local spriteDir = (entity.spriteDir or "") ~= ""
+        and entity.spriteDir
+        or "objects/aonHelper/iceZipMover"
+    return {
+        blockTexture = spriteDir .. "/block",
+        centerTexture = spriteDir .. "/center00",
+        cogTexture = spriteDir .. "/cog",
+        ropeColor = utils.getColor(entity.ropeColor or {102 / 255, 57 / 255, 49 / 255})
+    }
+end
+
 local ninePatchOptions = {
     mode = "fill",
     borderMode = "repeat",
@@ -97,23 +110,19 @@ function iceZipMover.sprite(room, entity)
     local width, height = entity.width or 24, entity.height or 24
     local halfWidth, halfHeight = math.floor(entity.width / 2), math.floor(entity.height / 2)
 
-    local nodes = entity.nodes or {{x = 0, y = 0}}
+    local nodes = entity.nodes or { { x = 0, y = 0 } }
     local nodeX, nodeY = nodes[1].x, nodes[1].y
     
     local centerX, centerY = x + halfWidth, y + halfHeight
     local centerNodeX, centerNodeY = nodeX + halfWidth, nodeY + halfHeight
 
-    local spriteDir = (entity.spriteDir or "") ~= "" and entity.spriteDir or "objects/aonHelper/iceZipMover"
-    local blockTexture = spriteDir .. "/block"
-    local crystalTexture = spriteDir .. "/center00"
-    local cogTexture = spriteDir .. "/cog"
-    local ropeColor = utils.getColor(entity.ropeColor or {102 / 255, 57 / 255, 49 / 255})
+    local theme = getTheme(entity)
     
     local sprites = {}
 
     local points = {centerX, centerY, centerNodeX, centerNodeY}
-    local leftLine = drawableLine.fromPoints(points, ropeColor, 1)
-    local rightLine = drawableLine.fromPoints(points, ropeColor, 1)
+    local leftLine = drawableLine.fromPoints(points, theme.ropeColor, 1)
+    local rightLine = drawableLine.fromPoints(points, theme.ropeColor, 1)
     leftLine:setOffset(0, 4.5)
     rightLine:setOffset(0, -4.5)
     leftLine.depth = 5000
@@ -126,19 +135,19 @@ function iceZipMover.sprite(room, entity)
         table.insert(sprites, sprite)
     end
 
-    local nodeCogSprite = drawableSprite.fromTexture(cogTexture, entity)
+    local nodeCogSprite = drawableSprite.fromTexture(theme.cogTexture, entity)
     nodeCogSprite:setPosition(centerNodeX, centerNodeY)
     nodeCogSprite:setJustification(0.5, 0.5)
     table.insert(sprites, nodeCogSprite)
 
-    local ninePatch = drawableNinePatch.fromTexture(blockTexture, ninePatchOptions, x, y, width, height)
-    local crystalSprite = drawableSprite.fromTexture(crystalTexture, entity)
+    local ninePatch = drawableNinePatch.fromTexture(theme.blockTexture, ninePatchOptions, x, y, width, height)
     for _, sprite in ipairs(ninePatch:getDrawableSprite()) do
         table.insert(sprites, sprite)
     end
 
-    crystalSprite:addPosition(math.floor(width / 2), math.floor(height / 2))
-    table.insert(sprites, crystalSprite)
+    local centerSprite = drawableSprite.fromTexture(theme.centerTexture, entity)
+    centerSprite:addPosition(halfWidth, halfHeight)
+    table.insert(sprites, centerSprite)
 
     return sprites
 end
@@ -148,14 +157,13 @@ function iceZipMover.selection(room, entity)
     local width, height = entity.width or 8, entity.height or 8
     local halfWidth, halfHeight = math.floor(entity.width / 2), math.floor(entity.height / 2)
 
-    local nodes = entity.nodes or {{x = 0, y = 0}}
+    local nodes = entity.nodes or { { x = 0, y = 0 } }
     local nodeX, nodeY = nodes[1].x, nodes[1].y
     local centerNodeX, centerNodeY = nodeX + halfWidth, nodeY + halfHeight
 
-    local spriteDir = (entity.spriteDir or "") ~= "" and entity.spriteDir or defaultSpriteDir
-    local cogTexture = spriteDir .. "/cog"
+    local theme = getTheme(entity)
     
-    local cogSprite = drawableSprite.fromTexture(cogTexture, entity)
+    local cogSprite = drawableSprite.fromTexture(theme.cogTexture, entity)
     local cogWidth, cogHeight = cogSprite.meta.width, cogSprite.meta.height
 
     local mainRectangle = utils.rectangle(x, y, width, height)

@@ -297,7 +297,7 @@ public class IceZipMover : Solid
 		: this(data.Position + offset, data.Width, data.Height, data.Nodes[0] + offset,
 			data.String("spriteDir"), data.HexColor("ropeColor", Calc.HexToColor("663931")), data.HexColor("ropeLightColor", Calc.HexToColor("9b6157")),
 			data.HexColor("sparkParticleColor", Calc.HexToColor("fff538")), data.HexColor("breakParticleColor", Calc.HexToColor("33ffe7")), data.HexColor("breakParticleFadeColor", Calc.HexToColor("0151d0")),
-			data.Int("surfaceIndex", 8), data.String("moveSfx", SFX.game_01_zipmover), data.String("breakSfx", SFX.game_09_iceblock_touch), data.String("respawnSfx", SFX.game_09_iceblock_reappear), data.String("dashHitSfx", "event:/game/01_forsaken_city/fallblock_ice_impact"),
+			data.Int("surfaceIndex", 8), data.String("moveSfx", SFX.game_01_zipmover), data.String("breakSfx", SFX.game_09_iceblock_touch), data.String("respawnSfx", SFX.game_09_iceblock_reappear), data.String("dashHitSfx", SFX.game_01_fallingblock_ice_impact),
             data.Bool("breakEarly", false), data.Bool("dashActivated", false), data.Float("respawnTime", 1.6f))
 	{ }
 	
@@ -369,7 +369,7 @@ public class IceZipMover : Solid
 		Position = position;
 	}
 
-	private void ScrapeParticlesCheck(Vector2 to)
+	private void ScrapeParticles(Vector2 to)
 	{
 		if (!Scene.OnInterval(0.03f))
 			return;
@@ -384,7 +384,6 @@ public class IceZipMover : Solid
 			int particleStartOffset = 4;
 			if (checkDir == 1)
 				particleStartOffset = Math.Min((int) Height - 12, 20);
-			
 			int particleEndOffset = (int) Height;
 			if (checkDir == -1)
 				particleEndOffset = Math.Max(16, (int) Height - 16);
@@ -392,7 +391,6 @@ public class IceZipMover : Solid
 			if (Scene.CollideCheck<Solid>(checkFrom + new Vector2(-2f, checkDir * -2f)))
 				for (int y = particleStartOffset; y < particleEndOffset; y += 8)
 					SceneAs<Level>().ParticlesFG.Emit(P_Scrape, TopLeft + new Vector2(0f, y + checkDir * 2f), checkDir == 1 ? -MathF.PI / 4f : MathF.PI / 4f);
-			
 			if (Scene.CollideCheck<Solid>(checkFrom + new Vector2(Width + 2f, checkDir * -2f)))
 				for (int y = particleStartOffset; y < particleEndOffset; y += 8)
 					SceneAs<Level>().ParticlesFG.Emit(P_Scrape, TopRight + new Vector2(-1f, y + checkDir * 2f), checkDir == 1 ? MathF.PI * -3f / 4f : MathF.PI * 3f / 4f);
@@ -405,7 +403,6 @@ public class IceZipMover : Solid
 			int particleStartOffset = 4;
 			if (checkDir == 1)
 				particleStartOffset = Math.Min((int) Width - 12, 20);
-			
 			int particleEndOffset = (int) Width;
 			if (checkDir == -1)
 				particleEndOffset = Math.Max(16, (int) Width - 16);
@@ -413,14 +410,13 @@ public class IceZipMover : Solid
 			if (Scene.CollideCheck<Solid>(checkFrom + new Vector2(checkDir * -2f, -2f)))
 				for (int x = particleStartOffset; x < particleEndOffset; x += 8)
 					SceneAs<Level>().ParticlesFG.Emit(P_Scrape, TopLeft + new Vector2(x + checkDir * 2f, -1f), checkDir == 1 ? MathF.PI * 3f / 4f : MathF.PI / 4f);
-			
 			if (Scene.CollideCheck<Solid>(checkFrom + new Vector2(checkDir * -2f, Height + 2f)))
 				for (int x = particleStartOffset; x < particleEndOffset; x += 8)
 					SceneAs<Level>().ParticlesFG.Emit(P_Scrape, BottomLeft + new Vector2(x + checkDir * 2f, 0f), checkDir == 1 ? MathF.PI * -3f / 4f : -MathF.PI / 4f);
 		}
 	}
 
-    private DashCollisionResults OnDashCollision(Player player, Vector2 dir)
+    private DashCollisionResults OnDashCollision(Player player, Vector2 direction)
     {
         if (player.StateMachine.State == Player.StRedDash)
             player.StateMachine.State = Player.StNormal;
@@ -434,37 +430,43 @@ public class IceZipMover : Solid
         // cornercorrection leniency for wallbounces
         bool shouldCornerCorrect = player.Left >= Right - Player.DashCornerCorrection
             || player.Right < Left + Player.DashCornerCorrection;
-        if (dir.Y == -1f && player.DashDir.X == 0f && shouldCornerCorrect)
+        if (direction.Y == -1f && player.DashDir.X == 0f && shouldCornerCorrect)
             return DashCollisionResults.NormalCollision;
 
         dashSignal = true;
-        impactDirection = dir;
+
+        impactDirection = direction;
         impactWiggler?.Start();
+        ImpactParticles(direction);
         breakSfxSource.Play(dashHitSfx);
 
+        return DashCollisionResults.Rebound;
+    }
+
+    private void ImpactParticles(Vector2 direction)
+    {
         Level level = SceneAs<Level>();
-        if (dir.Y != 0f)
+
+        if (direction.Y != 0f)
         {
             for (int x = 0; x < Width; x += 4)
             {
-                if (dir.Y > 0f)
+                if (direction.Y > 0f)
                     level.Particles.Emit(P_DashActivate, new Vector2(X + 2f + x + Calc.Random.Range(-1, 1), Y), -MathF.PI / 2f);
-                else if (dir.Y < 0f)
+                else if (direction.Y < 0f)
                     level.Particles.Emit(P_DashActivate, new Vector2(X + 2f + x + Calc.Random.Range(-1, 1), Bottom - 1f), MathF.PI / 2f);
             }
         }
-        if (dir.X != 0f)
+        if (direction.X != 0f)
         {
             for (int y = 0; y < Height; y += 4)
             {
-                if (dir.X > 0f)
+                if (direction.X > 0f)
                     level.Particles.Emit(P_DashActivate, new Vector2(X, Y + 2f + y + Calc.Random.Range(-1, 1)), MathF.PI);
-                else if (dir.X < 0f)
+                else if (direction.X < 0f)
                     level.Particles.Emit(P_DashActivate, new Vector2(Right - 1f, Y + 2f + y + Calc.Random.Range(-1, 1)), 0f);
             }
         }
-
-        return DashCollisionResults.Rebound;
     }
 
     private IEnumerator Sequence()
@@ -494,7 +496,7 @@ public class IceZipMover : Solid
 				percent = Ease.SineIn(t);
 				newPos = Vector2.Lerp(start, end, percent);
 				
-				ScrapeParticlesCheck(newPos);
+				ScrapeParticles(newPos);
 				if (Scene.OnInterval(0.1f))
 					pathRenderer.CreateSparks();
 				

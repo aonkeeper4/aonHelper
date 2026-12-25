@@ -118,7 +118,7 @@ public class ResizableHeart(EntityData data, Vector2 offset) : HeartGem(data, of
             if (!Visible || anim != "spin" || !autoPulse)
                 return;
             
-            Audio.Play(IsFake ? "event:/new_content/game/10_farewell/fakeheart_pulse" : "event:/game/general/crystalheart_pulse", Position);
+            Audio.Play(IsFake ? SFX.game_10_fakeheart_pulse : SFX.game_gen_crystalheart_pulse, Position);
 
             ScaleWiggler.Start();
             level.Displacement.AddBurst(Position, 0.35f, 8f, 48f, 0.25f);
@@ -134,8 +134,7 @@ public class ResizableHeart(EntityData data, Vector2 offset) : HeartGem(data, of
         }
 
         Remove(ScaleWiggler);
-        ScaleWiggler = Wiggler.Create(0.5f, 4f, f => sprite.Scale = Vector2.One * (1f + f * 0.25f));
-        Add(ScaleWiggler);
+        Add(ScaleWiggler = Wiggler.Create(0.5f, 4f, f => sprite.Scale = Vector2.One * (1f + f * 0.25f)));
         
         light.Color = Color.Lerp(color, Color.White, 0.5f);
     }
@@ -248,7 +247,7 @@ public class ResizableHeart(EntityData data, Vector2 offset) : HeartGem(data, of
         player.PointBounce(resizable.Center);
         if (resizable.bounceSfxDelay <= 0f)
         {
-            Audio.Play("event:/game/general/crystalheart_bounce", resizable.Position);
+            Audio.Play(SFX.game_gen_crystalheart_bounce, resizable.Position);
             resizable.bounceSfxDelay = 0.1f;
         }
         resizable.moveWiggler.Start();
