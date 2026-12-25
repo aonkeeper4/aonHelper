@@ -271,7 +271,7 @@ entities.aonHelper/IceZipMover.placements.name.normal=Ice Zip Mover
 entities.aonHelper/IceZipMover.placements.description.normal=A Zip Mover that starts sinking and eventually breaks once it reaches its destination, similar to an Ice Crumble Block.
 entities.aonHelper/IceZipMover.placements.name.break_early=Ice Zip Mover (Break Early)
 entities.aonHelper/IceZipMover.placements.description.break_early=A Zip Mover that breaks once it reaches its destination, similar to an Ice Crumble Block.
-entities.aonHelper/IceZipMover.attributes.description.spriteDir=A path to custom sprites to use for this entity, relative to Graphics/Atlases/Gameplay. The specified folder must contain the following images:\n- block.png: Used for the Ice Zip Mover itself.\n- cog.png: Used for the cogs of the Ice Zip Mover.\n- center00.png through center11.png: Used for the center crystal.\n- debris00.png through debris03.png: Used for the debris when the Ice Zip Mover breaks and reforms.\nIf left empty, the default sprites will be used.
+entities.aonHelper/IceZipMover.attributes.description.spriteDir=A path to custom sprites to use for this entity, relative to Graphics/Atlases/Gameplay.\nMust contain images named block.png, cog.png, center00.png through center11.png and debris00.png through debris03.png.
 entities.aonHelper/IceZipMover.attributes.description.ropeLight=The color of the rope of this Ice Zip Mover.
 entities.aonHelper/IceZipMover.attributes.description.ropeLightColor=The highlight color of the rope of this Ice Zip Mover.
 entities.aonHelper/IceZipMover.attributes.description.sparkParticleColor=The color of the spark particles emitted when this Ice Zip Mover moves.
@@ -374,6 +374,17 @@ entities.aonHelper/DontLoseSeedsUnderwaterController.placements.name.dont_lose_s
 entities.aonHelper/DontLoseSeedsUnderwaterController.placements.description.dont_lose_seeds_underwater_controller=A controller that prevents Strawberry seeds from being lost when the player touches the ground underwater.
 entities.aonHelper/DontLoseSeedsUnderwaterController.attributes.description.flag=This Don't Lose Seeds Underwater Controller only has an effect if this flag is set. Leave empty for it to be active always.\nUse an exclamation point before the flag (e.g. !myFlag) to activate this controller when the flag is unset instead.\nIf Frost Helper is enabled, Session Expressions will be supported in this field and this controller will be enabled when this expression evaluates to true.
 entities.aonHelper/DontLoseSeedsUnderwaterController.attributes.description.global=Whether this Don't Lose Seeds Underwater Controller should be loaded map-wide, having an effect even outside rooms it's placed in.
+
+# Linked Ice Ball Block
+entities.aonHelper/LinkedIceBallBlock.placements.name.linked_ice_ball_block=Linked Ice Ball Block
+entities.aonHelper/LinkedIceBallBlock.placements.description.linked_ice_ball_block=A block that breaks when all of its attached Ice Balls are broken.
+entities.aonHelper/LinkedIceBallBlock.attributes.description.depth=The depth at which this Linked Ice Ball Block should render. Lower values mean more in the foreground.
+entities.aonHelper/LinkedIceBallBlock.attributes.description.tileType=The tileset this Linked Ice Ball Block should use.
+entities.aonHelper/LinkedIceBallBlock.attributes.description.spriteDir=A path to custom sprites for this Linked Ice Ball Block, relative to Graphics/Atlases/Gameplay.\nMust contain images named center00 through center08.png, flash.png, cracks.png, and iceBall00 through iceBall15.png.
+entities.aonHelper/LinkedIceBallBlock.attributes.description.sfxPath=An path to custom events for this Linked Ice Ball Block to use.\nIf the value of this field is <sfxPath>, there must exist events named <sfxPath>_break, <sfxPath>_crack and <sfxPath>_iceball_break.
+entities.aonHelper/LinkedIceBallBlock.attributes.description.crackParticleColor=The color of the particles emitted when this Linked Ice Ball Block cracks.
+entities.aonHelper/LinkedIceBallBlock.attributes.description.breakParticleColor=The color of the particles emitted when this Linked Ice Ball Block breaks.
+entities.aonHelper/LinkedIceBallBlock.attributes.description.flagOnBreak=The session flag this Linked Ice Ball Block should set when it is broken.
 
 ### Triggers
 

@@ -68,6 +68,8 @@ current features:
   - a custom core message that interacts with flags
 - Don't Lose Seeds Underwater Controller
   - a controller that stops strawberry seeds from being lost if the player touches the ground underwater
+- Linked Ice Ball Block
+  - from fledgling from rival contest. a block that breaks when all of its attached ice balls are broken
 
 for all the controllers listed here, just place it in the room where you want its effect. all of the gameplay-related ones have flag fields to only be active when a certain flag is set, and all of them have the ability to work across the entire map (letting you only place them once) with the "Global" attribute.
 
