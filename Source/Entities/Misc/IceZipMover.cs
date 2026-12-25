@@ -211,7 +211,7 @@ public class IceZipMover : Solid
 		}
 	}
 
-	private readonly ParticleType P_Scrape, P_Sparks, P_Break, P_Reform;
+	private readonly ParticleType P_Scrape, P_Sparks, P_Break, P_Reform, P_DashActivate;
 
 	private readonly string spriteDir;
 
@@ -256,17 +256,6 @@ public class IceZipMover : Solid
 		this.breakEarly = breakEarly;
         this.dashActivated = dashActivated;
         this.respawnTime = respawnTime;
-
-        if (this.dashActivated)
-        {
-            OnDashCollide = DashCollide;
-            Add(impactWiggler = Wiggler.Create(0.75f, 2.5f, (t) =>
-            {
-                Vector2 prevVisualOffset = visualOffset;
-                visualOffset = impactDirection * t * 4f;
-                OnShake(visualOffset - prevVisualOffset);
-            }));
-        }
 		
 		this.spriteDir = spriteDir ?? "objects/aonHelper/iceZipMover";
 		BuildImages(GFX.Game[this.spriteDir + "/block"]);
@@ -278,6 +267,7 @@ public class IceZipMover : Solid
 		P_Sparks = new ParticleType(ZipMover.P_Sparks) { Color = sparkParticleColor };
 		P_Break = new ParticleType(BounceBlock.P_IceBreak) { Color = breakParticleColor, Color2 = breakParticleFadeColor };
 		P_Reform = new ParticleType(BounceBlock.P_Reform);
+        P_DashActivate = new ParticleType(BounceBlock.P_Reform);
 
         Vector2 sfxOffset = new Vector2(Width, Height) / 2f;
 		Add(moveSfxSource = new SoundSource { Position = sfxOffset });
@@ -290,6 +280,17 @@ public class IceZipMover : Solid
 
         Add(new Coroutine(Sequence()));
 		Add(lightOccluder = new LightOcclude(alpha: 1f));
+
+        if (this.dashActivated)
+        {
+            OnDashCollide = OnDashCollision;
+            Add(impactWiggler = Wiggler.Create(0.8f, 2.5f, t =>
+            {
+                Vector2 prevVisualOffset = visualOffset;
+                visualOffset = impactDirection * t * 4f;
+                OnShake(visualOffset - prevVisualOffset);
+            }));
+        }
 	}
 
 	public IceZipMover(EntityData data, Vector2 offset)
@@ -305,16 +306,14 @@ public class IceZipMover : Solid
 		int tilesX = source.Width / 8;
 		int tilesY = source.Height / 8;
 		for (int i = 0; i < Width; i += 8)
-		{
-			for (int j = 0; j < Height; j += 8)
-			{
-				int imageX = i != 0 ? i < Width - 8f ? Calc.Random.Next(1, tilesX - 1) : tilesX - 1 : 0;
-				int imageY = j != 0 ? j < Height - 8f ? Calc.Random.Next(1, tilesY - 1) : tilesY - 1 : 0;
+		for (int j = 0; j < Height; j += 8)
+        {
+            int imageX = i != 0 ? i < Width - 8f ? Calc.Random.Next(1, tilesX - 1) : tilesX - 1 : 0;
+            int imageY = j != 0 ? j < Height - 8f ? Calc.Random.Next(1, tilesY - 1) : tilesY - 1 : 0;
 
-				Image image = new(source.GetSubtexture(imageX * 8, imageY * 8, 8, 8)) { Position = new Vector2(i, j) };
-				Add(image);
-			}
-		}
+            Image image = new(source.GetSubtexture(imageX * 8, imageY * 8, 8, 8)) { Position = new Vector2(i, j) };
+            Add(image);
+        }
 	}
 
 	private void BuildSprite(string spriteDir)
@@ -421,34 +420,47 @@ public class IceZipMover : Solid
 		}
 	}
 
-    private DashCollisionResults DashCollide(Player player, Vector2 dir)
+    private DashCollisionResults OnDashCollision(Player player, Vector2 dir)
     {
+        if (player.StateMachine.State == Player.StRedDash)
+            player.StateMachine.State = Player.StNormal;
+        
         if (dashSignal)
-        {
             return DashCollisionResults.NormalCollision;
-        }
+
+        if (!SaveData.Instance.Assists.Invincible && player.CollideCheck<Spikes>())
+            return DashCollisionResults.NormalCollision;
+
+        // cornercorrection leniency for wallbounces
+        bool shouldCornerCorrect = player.Left >= Right - Player.DashCornerCorrection
+            || player.Right < Left + Player.DashCornerCorrection;
+        if (dir.Y == -1f && player.DashDir.X == 0f && shouldCornerCorrect)
+            return DashCollisionResults.NormalCollision;
+
         dashSignal = true;
         impactDirection = dir;
         impactWiggler?.Start();
         breakSfxSource.Play(dashHitSfx);
 
-        Level level = Scene as Level;
-
-        if (dir.Y != 0)
+        Level level = SceneAs<Level>();
+        if (dir.Y != 0f)
         {
             for (int x = 0; x < Width; x += 4)
             {
-                if (dir.Y > 0) level.Particles.Emit(P_Reform, new Vector2(X + 2f + x + Calc.Random.Range(-1, 1), Y), -MathF.PI / 2f);
-                else if (dir.Y < 0) level.Particles.Emit(P_Reform, new Vector2(X + 2f + x + Calc.Random.Range(-1, 1), Bottom - 1f), MathF.PI / 2f);
+                if (dir.Y > 0f)
+                    level.Particles.Emit(P_DashActivate, new Vector2(X + 2f + x + Calc.Random.Range(-1, 1), Y), -MathF.PI / 2f);
+                else if (dir.Y < 0f)
+                    level.Particles.Emit(P_DashActivate, new Vector2(X + 2f + x + Calc.Random.Range(-1, 1), Bottom - 1f), MathF.PI / 2f);
             }
         }
-
-        if (dir.X != 0)
+        if (dir.X != 0f)
         {
             for (int y = 0; y < Height; y += 4)
             {
-                if (dir.X > 0) level.Particles.Emit(P_Reform, new Vector2(X, Y + 2f + y + Calc.Random.Range(-1, 1)), MathF.PI);
-                else if (dir.X < 0) level.Particles.Emit(P_Reform, new Vector2(Right - 1f, Y + 2f + y + Calc.Random.Range(-1, 1)), 0f);
+                if (dir.X > 0f)
+                    level.Particles.Emit(P_DashActivate, new Vector2(X, Y + 2f + y + Calc.Random.Range(-1, 1)), MathF.PI);
+                else if (dir.X < 0f)
+                    level.Particles.Emit(P_DashActivate, new Vector2(Right - 1f, Y + 2f + y + Calc.Random.Range(-1, 1)), 0f);
             }
         }
 
@@ -509,7 +521,8 @@ public class IceZipMover : Solid
 
 				Vector2 dir = (end - start).SafeNormalize();
 				float speed = ((ExactPosition - oldPos) / Engine.DeltaTime)
-                    .Clamp(-Player.LiftXCap, Player.LiftYCap, Player.LiftXCap, 0f).Length(); // clamp to liftboost cap
+                    .Clamp(-Player.LiftXCap, Player.LiftYCap, Player.LiftXCap, 0f) // clamp to liftboost cap
+                    .Length();
 				Break(dir, speed);
 			}
 			else
@@ -545,8 +558,9 @@ public class IceZipMover : Solid
 			MoveToNaive(start);
 			reformed = false;
 
-            //don't respawn if respawnTime is negative
-            if (respawnTime < 0f) yield break;
+            // don't respawn if respawnTime is negative
+            if (respawnTime < 0f)
+                yield break;
 
 			yield return respawnTime;
 			while (CollideCheck<Actor>() || CollideCheck<Solid>())
@@ -554,13 +568,11 @@ public class IceZipMover : Solid
 			
 			moveSfxSource.Play(respawnSfx);
 			for (int x = 0; x < Width; x += 8)
-			{
-				for (int y = 0; y < Height; y += 8)
-				{
-					Vector2 vector6 = new(X + x + 4f, Y + y + 4f);
-					Scene.Add(Engine.Pooler.Create<RespawnDebris>().Init(vector6 + (vector6 - Center).SafeNormalize() * 12f, vector6, spriteDir + "/debris", 0.35f));
-				}
-			}
+			for (int y = 0; y < Height; y += 8)
+            {
+                Vector2 vector6 = new(X + x + 4f, Y + y + 4f);
+                Scene.Add(Engine.Pooler.Create<RespawnDebris>().Init(vector6 + (vector6 - Center).SafeNormalize() * 12f, vector6, spriteDir + "/debris", 0.35f));
+            }
 			Depth = -9000;
 			Collidable = true;
             lightOccluder.Alpha = 1f;
@@ -585,26 +597,22 @@ public class IceZipMover : Solid
 		broken = true;
 
 		for (int x = 0; x < Width; x += 8)
-		{
-			for (int y = 0; y < Height; y += 8)
-			{
-				Vector2 pos = new(X + x + 4f, Y + y + 4f);
-				Vector2 dir = direction ?? (pos - Center).SafeNormalize();
-				Scene.Add(Engine.Pooler.Create<BreakDebris>().Init(pos, dir, spriteDir + "/debris", additionalSpeed));
-			}
-		}
+		for (int y = 0; y < Height; y += 8)
+        {
+            Vector2 pos = new(X + x + 4f, Y + y + 4f);
+            Vector2 dir = direction ?? (pos - Center).SafeNormalize();
+            Scene.Add(Engine.Pooler.Create<BreakDebris>().Init(pos, dir, spriteDir + "/debris", additionalSpeed));
+        }
 
 		Level level = SceneAs<Level>();
 		for (int x = 0; x < Width; x += 4)
-		{
-			for (int y = 0; y < Height; y += 4)
-			{
-				Vector2 pos = Position + new Vector2(2 + x, 2 + y) + Calc.Random.Range(-Vector2.One, Vector2.One);
-				Vector2 effectivePos = pos + (direction ?? Vector2.Zero) * additionalSpeed * 0.2f;
-				float angle = (effectivePos - Center).Angle();
-				level.Particles.Emit(P_Break, pos, angle);
-			}
-		}
+		for (int y = 0; y < Height; y += 4)
+        {
+            Vector2 pos = Position + new Vector2(2 + x, 2 + y) + Calc.Random.Range(-Vector2.One, Vector2.One);
+            Vector2 effectivePos = pos + (direction ?? Vector2.Zero) * additionalSpeed * 0.2f;
+            float angle = (effectivePos - Center).Angle();
+            level.Particles.Emit(P_Break, pos, angle);
+        }
 	}
 	
 	private void ReformParticles()
