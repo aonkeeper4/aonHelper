@@ -221,20 +221,34 @@ public class IceZipMover : Solid
 	private readonly Vector2 start, target;
 	private float percent;
 
-	private readonly SoundSource sfx;
+	private readonly SoundSource sfx_a, sfx_b;
 	
 	private bool broken, reformed = true;
 	private float respawnFlash;
 
-	private readonly string moveSfx, breakSfx, respawnSfx;
+	private readonly string moveSfx, breakSfx, respawnSfx, dashHitSfx;
+    private readonly float dashHitPitch;
 
 	private readonly bool breakEarly;
-	
-	public IceZipMover(Vector2 position, int width, int height,
+
+    private readonly bool dashActivated;
+    private bool dashSignal;
+    private bool moving;
+    private const float ImpactDistance = 4f;
+    private readonly Wiggler impactWiggler;
+    private Vector2 impactDirection;
+    private Vector2 visualOffset;
+
+    private float respawnTime;
+
+    private readonly LightOcclude lightOccluder;
+    public IceZipMover(Vector2 position, int width, int height,
 		Vector2 target, bool breakEarly,
 		string spriteDir, Color ropeColor, Color ropeLightColor,
 		Color sparkParticleColor, Color breakParticleColor, Color breakParticleFadeColor,
-		int surfaceIndex, string moveSfx, string breakSfx, string respawnSfx)
+		int surfaceIndex, string moveSfx, string breakSfx, string respawnSfx, 
+        string dashHitSfx, float dashHitPitch, bool dashActivated, 
+        float respawnTime)
 		: base(position, width, height, safe: false)
 	{
 		Depth = -9000;
@@ -244,6 +258,20 @@ public class IceZipMover : Solid
 		this.target = target;
 
 		this.breakEarly = breakEarly;
+        this.dashActivated = dashActivated;
+        this.dashHitPitch = dashHitPitch;
+        this.respawnTime = respawnTime;
+
+        if (this.dashActivated)
+        {
+            OnDashCollide = DashCollide;
+            Add(impactWiggler = Wiggler.Create(0.75f, 2.5f, (t) =>
+            {
+                Vector2 prevVisualOffset = visualOffset;
+                visualOffset = impactDirection * t * ImpactDistance;
+                OnShake(visualOffset - prevVisualOffset);
+            }));
+        }
 		
 		this.spriteDir = spriteDir ?? "objects/aonHelper/iceZipMover";
 		BuildImages(GFX.Game[this.spriteDir + "/block"]);
@@ -256,13 +284,16 @@ public class IceZipMover : Solid
 		P_Break = new ParticleType(BounceBlock.P_IceBreak) { Color = breakParticleColor, Color2 = breakParticleFadeColor };
 		P_Reform = new ParticleType(BounceBlock.P_Reform);
 		
-		Add(sfx = new SoundSource { Position = new Vector2(Width, Height) / 2f });
-		this.moveSfx = SFX.EventnameByHandle(moveSfx);
+		Add(sfx_a = new SoundSource { Position = new Vector2(Width, Height) / 2f });
+        Add(sfx_b = new SoundSource { Position = new Vector2(Width, Height) / 2f });
+
+        this.moveSfx = SFX.EventnameByHandle(moveSfx);
 		this.breakSfx = SFX.EventnameByHandle(breakSfx);
 		this.respawnSfx = SFX.EventnameByHandle(respawnSfx);
-		
-		Add(new Coroutine(Sequence()));
-		Add(new LightOcclude());
+        this.dashHitSfx = SFX.EventnameByHandle(dashHitSfx);
+
+        Add(new Coroutine(Sequence()));
+		Add(lightOccluder = new LightOcclude(alpha: 1f));
 	}
 
 	public IceZipMover(EntityData data, Vector2 offset)
@@ -270,7 +301,8 @@ public class IceZipMover : Solid
 			data.Nodes[0] + offset, data.Bool("breakEarly", false),
 			data.String("spriteDir"), data.HexColor("ropeColor", Calc.HexToColor("663931")), data.HexColor("ropeLightColor", Calc.HexToColor("9b6157")),
 			data.HexColor("sparkParticleColor", Calc.HexToColor("fff538")), data.HexColor("breakParticleColor", Calc.HexToColor("33ffe7")), data.HexColor("breakParticleFadeColor", Calc.HexToColor("0151d0")),
-			data.Int("surfaceIndex", 8), data.String("moveSfx", SFX.game_01_zipmover), data.String("breakSfx", SFX.game_09_iceblock_touch), data.String("respawnSfx", SFX.game_09_iceblock_reappear))
+			data.Int("surfaceIndex", 8), data.String("moveSfx", SFX.game_01_zipmover), data.String("breakSfx", SFX.game_09_iceblock_touch), data.String("respawnSfx", SFX.game_09_iceblock_reappear), 
+            data.String("dashHitSfx", "event:/game/03_resort/fallblock_wood_impact"), data.Float("dashHitPitch", 1.25f), data.Bool("dashActivated", false), data.Float("respawnTime", 1.6f))
 	{ }
 	
 	private void BuildImages(MTexture source)
@@ -328,7 +360,7 @@ public class IceZipMover : Solid
 	public override void Render()
 	{
 		Vector2 position = Position;
-		Position += Shake;
+		Position += Shake + visualOffset;
 		
 		if (!broken && reformed)
 			base.Render();
@@ -394,17 +426,52 @@ public class IceZipMover : Solid
 		}
 	}
 
-	private IEnumerator Sequence()
+    private DashCollisionResults DashCollide(Player player, Vector2 dir)
+    {
+        if (dashSignal)
+        {
+            return DashCollisionResults.NormalCollision;
+        }
+        dashSignal = true;
+        impactDirection = dir;
+        impactWiggler?.Start();
+        sfx_b.Play(dashHitSfx);
+        sfx_b.instance.setPitch(dashHitPitch);
+
+        Level level = Scene as Level;
+
+        if (dir.Y != 0)
+        {
+            for (int x = 0; x < Width; x += 4)
+            {
+                if (dir.Y > 0) level.Particles.Emit(P_Reform, new Vector2(X + 2f + x + Calc.Random.Range(-1, 1), Y), -MathF.PI / 2f);
+                else if (dir.Y < 0) level.Particles.Emit(P_Reform, new Vector2(X + 2f + x + Calc.Random.Range(-1, 1), Bottom - 1f), MathF.PI / 2f);
+            }
+        }
+
+        if (dir.X != 0)
+        {
+            for (int y = 0; y < Height; y += 4)
+            {
+                if (dir.X > 0) level.Particles.Emit(P_Reform, new Vector2(X, Y + 2f + y + Calc.Random.Range(-1, 1)), MathF.PI);
+                else if (dir.X < 0) level.Particles.Emit(P_Reform, new Vector2(Right - 1f, Y + 2f + y + Calc.Random.Range(-1, 1)), 0f);
+            }
+        }
+
+        return DashCollisionResults.Rebound;
+    }
+
+    private IEnumerator Sequence()
 	{
 		while (true)
 		{
-			if (!HasPlayerRider())
-			{
+            if (dashActivated ? !dashSignal : !HasPlayerRider())
+            {
 				yield return null;
 				continue;
 			}
-			
-			sfx.Play(moveSfx);
+
+            sfx_a.Play(moveSfx);
 			Input.Rumble(RumbleStrength.Medium, RumbleLength.Short);
 			StartShaking(0.1f);
 			yield return 0.1f;
@@ -442,9 +509,9 @@ public class IceZipMover : Solid
 			if (breakEarly)
 			{
 				yield return null;
-				
-				sfx.Stop();
-				sfx.Play(breakSfx);
+
+                sfx_a.Stop();
+				sfx_b.Play(breakSfx);
 
 				Vector2 dir = (target - start).SafeNormalize();
 				float speed = ((ExactPosition - oldPos) / Engine.DeltaTime)
@@ -456,8 +523,8 @@ public class IceZipMover : Solid
 				StopPlayerRunIntoAnimation = true;
 				yield return 0.2f;
 
-				sfx.Stop();
-				sfx.Play(breakSfx);
+                sfx_a.Stop();
+                sfx_b.Play(breakSfx);
 				
 				Vector2 startPos = ExactPosition;
 				Vector2 targetPos = startPos + Vector2.UnitY * 16f;
@@ -483,11 +550,15 @@ public class IceZipMover : Solid
 			Depth = 8990;
 			MoveToNaive(start);
 			reformed = false;
-			yield return 1.6f;
+
+            //don't respawn if respawnTime is negative
+            if (respawnTime < 0f) yield break;
+
+			yield return respawnTime;
 			while (CollideCheck<Actor>() || CollideCheck<Solid>())
 				yield return null;
 			
-			sfx.Play(respawnSfx);
+			sfx_a.Play(respawnSfx);
 			for (int x = 0; x < Width; x += 8)
 			{
 				for (int y = 0; y < Height; y += 8)
@@ -498,14 +569,16 @@ public class IceZipMover : Solid
 			}
 			Depth = -9000;
 			Collidable = true;
-			broken = false;
+            lightOccluder.Alpha = 1f;
+            broken = false;
 			yield return 0.35f;
 			
 			EnableStaticMovers();
 			ReformParticles();
 			reformed = true;
 			respawnFlash = 0.6f;
-		}
+            dashSignal = false;
+        }
 	}
 
 	private void Break(Vector2? direction = null, float additionalSpeed = 0f)
@@ -513,7 +586,8 @@ public class IceZipMover : Solid
 		Input.Rumble(RumbleStrength.Light, RumbleLength.Medium);
 		
 		Collidable = false;
-		DisableStaticMovers();
+        lightOccluder.Alpha = 0f;
+        DisableStaticMovers();
 		broken = true;
 
 		for (int x = 0; x < Width; x += 8)
