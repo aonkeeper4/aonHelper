@@ -307,7 +307,8 @@ public class TaikoDrum : Solid
         if (!CanActivate)
             return DashCollisionResults.NormalCollision;
 
-        if (!SaveData.Instance.Assists.Invincible && player.CollideCheck<Spikes>())
+        // special case for vanilla spikes
+        if (!SaveData.Instance.Assists.Invincible && player.CollideCheckExact<Spikes>())
             return DashCollisionResults.NormalCollision;
 
         // cornercorrection leniency for wallbounces

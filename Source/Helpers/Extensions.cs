@@ -94,6 +94,19 @@ public static class Extensions
             => type == potentialBase || type.IsSubclassOf(potentialBase);
     }
 
+    extension(Tracker tracker)
+    {
+        public Entity GetEntityExact<T>() where T : Entity
+            => tracker.GetEntity<T>() is { } entity && entity.GetType() == typeof(T) ? entity : null;
+        public IEnumerable<Entity> GetEntitiesExact<T>() where T : Entity
+            => tracker.GetEntities<T>().Where(e => e.GetType() == typeof(T));
+
+        public Component GetComponentExact<T>() where T : Component
+            => tracker.GetComponent<T>() is { } component && component.GetType() == typeof(T) ? component : null;
+        public IEnumerable<Component> GetComponentsExact<T>() where T : Component
+            => tracker.GetComponents<T>().Where(c => c.GetType() == typeof(T));
+    }
+
     extension(Entity entity)
     {
         public void AddAt(Component component, int index)
@@ -101,6 +114,16 @@ public static class Extensions
             entity.Components.components.Insert(index, component);
             component.Added(entity);
         }
+
+        public bool CollideCheckExact<T>() where T : Entity
+            => Collide.Check(entity, entity.Scene.Tracker.GetEntitiesExact<T>());
+        public bool CollideCheckExact<T>(Vector2 at) where T : Entity
+            => Collide.Check(entity, entity.Scene.Tracker.GetEntitiesExact<T>(), at);
+        
+        public bool CollideCheckByComponentExact<T>() where T : Component
+            => entity.Scene.Tracker.GetComponentsExact<T>().Any(c => Collide.Check(entity, c.Entity));
+        public bool CollideCheckByComponentExact<T>(Vector2 at) where T : Component
+            => entity.Scene.Tracker.GetComponentsExact<T>().Any(c => Collide.Check(entity, c.Entity, at));
     }
 
     extension(ILCursor cursor)
