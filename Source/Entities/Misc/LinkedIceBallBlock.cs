@@ -185,7 +185,7 @@ public class LinkedIceBallBlock : Solid
         : base(position, width, height, false)
     {
         Depth = depth;
-        SurfaceSoundIndex = SurfaceIndex.TileToIndex.GetValueOrDefault(tileType, SurfaceIndex.AuroraGlass);
+        SurfaceSoundIndex = SurfaceIndex.TileToIndex.GetValueOrDefault(tileType, SurfaceIndex.Snow);
 
         this.tileType = tileType;
         this.spriteDir = spriteDir;
