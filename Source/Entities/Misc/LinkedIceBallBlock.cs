@@ -201,12 +201,10 @@ public class LinkedIceBallBlock : Solid
         Add(generated.TileGrid);
         Add(generated.SpriteOverlay);
 
-        Vector2 centerOffset = new(Width / 2f, Height / 2f);
+        flash = GFX.Game[this.spriteDir + "/flash"];
         Add(cracks = new Cracks(GFX.Game[this.spriteDir + "/cracks"], tilesX, tilesY));
         Add(centerSprite = BuildCenterSprite(this.spriteDir + "/center"));
-        centerSprite.Position = centerOffset;
-        Add(new BloomPoint(centerOffset, 1f, 6f));
-        flash = GFX.Game[this.spriteDir + "/flash"];
+        centerSprite.Position = new Vector2(Width / 2f, Height / 2f);
 
         P_Crack = new ParticleType(FireBall.P_IceBreak) {
             Color = this.crackParticleColor,
@@ -227,6 +225,9 @@ public class LinkedIceBallBlock : Solid
         };
 
         iceBalls = nodes.Select(n => new LinkedIceBall(this, n)).ToArray();
+
+        Add(new LightOcclude());
+        Add(new BloomPoint(centerSprite.Position, 1f, 6f));
     }
 
     public LinkedIceBallBlock(EntityData data, Vector2 offset)
