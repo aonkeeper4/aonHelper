@@ -149,7 +149,7 @@ public static class GlobalHelper
                 }
 
                 if (fromConstructor)
-                    RegisterSidToTypeConnection(entitySID, type);
+                    EntityRegistry.RegisterSidToTypeConnection(entitySID, type);
                 GlobalEntityLoaders[entitySID] = entityLoader;
             }
         }
@@ -157,13 +157,6 @@ public static class GlobalHelper
 
     private static EntityID CreateEntityID(LevelData levelData, EntityData entityData, bool isTrigger = false)
         => new(levelData.Name, entityData.ID + (isTrigger ? 10_000_000 : 0));
-
-    // jaaaa why is this internal
-    // todo: change when #1182 reaches stable
-    private static readonly MethodInfo m_EntityRegistry_RegisterSidToTypeConnection
-        = typeof(EntityRegistry).GetMethod("RegisterSidToTypeConnection", HookHelper.Bind.UnknownVisibilityStatic)!;
-    private static void RegisterSidToTypeConnection(string entitySID, Type type)
-        => m_EntityRegistry_RegisterSidToTypeConnection.Invoke(null, [entitySID, type]);
 
     #endregion
 
