@@ -1,6 +1,7 @@
 namespace Celeste.Mod.aonHelper.Entities.Misc;
 
-[CustomEntity("aonHelper/FeatherDashSwitch", "aonHelper/FeatherDashSwitchV2")]
+[CustomEntity("aonHelper/FeatherDashSwitch")]
+[CustomEntity("aonHelper/FeatherDashSwitchV2")]
 [TrackedAs(typeof(DashSwitch))]
 public class FeatherDashSwitch : DashSwitch
 {

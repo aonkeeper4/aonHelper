@@ -4,7 +4,8 @@ using System.Runtime.CompilerServices;
 
 namespace Celeste.Mod.aonHelper.Entities.LockBlocks;
 
-[CustomEntity("aonHelper/DreamLockBlock", "MoreLockBlocks/DreamLockBlock")]
+[CustomEntity("aonHelper/DreamLockBlock")]
+[CustomEntity("MoreLockBlocks/DreamLockBlock")]
 [Tracked]
 public class DreamLockBlock : BaseLockBlock
 {

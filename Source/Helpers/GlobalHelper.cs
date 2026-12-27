@@ -6,11 +6,11 @@ public static class GlobalHelper
 {
     private const string LogID = $"{nameof(aonHelper)}/{nameof(GlobalHelper)}";
 
-    // dear future aon before u think about refactoring this yes this does have to be an attribute. gone over it so many times
-    [AttributeUsage(AttributeTargets.Class, Inherited = false)]
-    public class GlobalEntityAttribute(string entitySIDs, string globalAttributeName = null, bool globalAttributeDefault = false, bool onlyOne = false) : Attribute
+    // dear future june before u think about refactoring this yes this does have to be an attribute. gone over it so many times
+    [AttributeUsage(AttributeTargets.Class, Inherited = false, AllowMultiple = true)]
+    public class GlobalEntityAttribute(string entitySID, string globalAttributeName = null, bool globalAttributeDefault = false, bool onlyOne = false) : Attribute
     {
-        public readonly string EntitySIDs = entitySIDs;
+        public readonly string EntitySID = entitySID;
 
         public readonly string GlobalAttributeName = globalAttributeName;
         public readonly bool GlobalAttributeDefault = globalAttributeDefault;
@@ -42,116 +42,113 @@ public static class GlobalHelper
     {
         foreach (GlobalEntityAttribute attribute in type.GetCustomAttributes<GlobalEntityAttribute>())
         {
-            string[] ids = attribute.EntitySIDs.Split(",", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            string id = attribute.EntitySID;
             string globalAttributeName = string.IsNullOrEmpty(attribute.GlobalAttributeName) ? null : attribute.GlobalAttributeName;
             bool globalAttributeDefault = attribute.GlobalAttributeDefault;
             bool onlyOne = attribute.OnlyOne;
 
-            foreach (string id in ids)
+            string[] parts = id.Split('=');
+            (string entitySID, string loaderMethodName) = parts.Length switch
             {
-                string[] parts = id.Split('=');
-                (string entitySID, string loaderMethodName) = parts.Length switch
-                {
-                    1 => (parts[0], "Load"),
-                    2 => (parts[0], parts[1]),
-                    _ => (null, null)
-                };
-                if (entitySID is null || loaderMethodName is null)
-                {
-                    Logger.Warn(LogID, $"Found invalid global entity loader string ('{id}') in type `{type.FullName}`!");
-                    continue;
-                }
+                1 => (parts[0], "Load"),
+                2 => (parts[0], parts[1]),
+                _ => (null, null)
+            };
+            if (entitySID is null || loaderMethodName is null)
+            {
+                Logger.Warn(LogID, $"Found invalid global entity loader string ('{id}') in type `{type.FullName}`!");
+                continue;
+            }
 
-                entitySID = entitySID.Trim();
-                loaderMethodName = loaderMethodName.Trim();
-                GlobalEntityLoader entityLoader = new()
-                {
-                    Attribute = globalAttributeName,
-                    AttributeDefault = globalAttributeDefault,
-                    OnlyOne = onlyOne
-                };
-                bool fromConstructor = false;
+            entitySID = entitySID.Trim();
+            loaderMethodName = loaderMethodName.Trim();
+            GlobalEntityLoader entityLoader = new()
+            {
+                Attribute = globalAttributeName,
+                AttributeDefault = globalAttributeDefault,
+                OnlyOne = onlyOne
+            };
+            bool fromConstructor = false;
 
-                if (type.GetMethod(loaderMethodName, GlobalEntityLoaderSignature) is { IsStatic: true} loaderMethod
-                    && loaderMethod.ReturnType.IsCompatible(typeof(Entity)))
+            if (type.GetMethod(loaderMethodName, GlobalEntityLoaderSignature) is { IsStatic: true} loaderMethod
+                && loaderMethod.ReturnType.IsCompatible(typeof(Entity)))
+            {
+                // loader method
+                entityLoader.Handler = (level, levelData, offset, entityData) =>
                 {
-                    // loader method
-                    entityLoader.Handler = (level, levelData, offset, entityData) =>
+                    EntityID sourceID = CreateEntityID(levelData, entityData);
+                    Entity entity = (Entity) loaderMethod.Invoke(null, [level, levelData, offset, entityData]);
+                    if (entity is null)
+                        return null;
+
+                    entity.SourceData = entityData;
+                    entity.SourceId = sourceID;
+                    return entity;
+                };
+            }
+            else if (type.IsCompatible(typeof(Entity)))
+            {
+                // constructor
+                if (type.GetConstructor(GlobalEntityConstructorSignature1) is { } constructor1)
+                {
+                    entityLoader.Handler = (_, levelData, offset, entityData) =>
                     {
                         EntityID sourceID = CreateEntityID(levelData, entityData);
-                        Entity entity = (Entity) loaderMethod.Invoke(null, [level, levelData, offset, entityData]);
-                        if (entity is null)
-                            return null;
+                        Entity entity = (Entity) constructor1.Invoke([entityData, offset, sourceID]);
 
                         entity.SourceData = entityData;
                         entity.SourceId = sourceID;
                         return entity;
                     };
+                    fromConstructor = true;
                 }
-                else if (type.IsCompatible(typeof(Entity)))
+                else if (type.GetConstructor(GlobalEntityConstructorSignature2) is { } constructor2)
                 {
-                    // constructor
-                    if (type.GetConstructor(GlobalEntityConstructorSignature1) is { } constructor1)
+                    entityLoader.Handler = (_, levelData, offset, entityData) =>
                     {
-                        entityLoader.Handler = (_, levelData, offset, entityData) =>
-                        {
-                            EntityID sourceID = CreateEntityID(levelData, entityData);
-                            Entity entity = (Entity) constructor1.Invoke([entityData, offset, sourceID]);
+                        Entity entity = (Entity) constructor2.Invoke([entityData, offset]);
 
-                            entity.SourceData = entityData;
-                            entity.SourceId = sourceID;
-                            return entity;
-                        };
-                        fromConstructor = true;
-                    }
-                    else if (type.GetConstructor(GlobalEntityConstructorSignature2) is { } constructor2)
-                    {
-                        entityLoader.Handler = (_, levelData, offset, entityData) =>
-                        {
-                            Entity entity = (Entity) constructor2.Invoke([entityData, offset]);
-
-                            entity.SourceData = entityData;
-                            entity.SourceId = CreateEntityID(levelData, entityData);
-                            return entity;
-                        };
-                        fromConstructor = true;
-                    }
-                    else if (type.GetConstructor(GlobalEntityConstructorSignature3) is { } constructor3)
-                    {
-                        entityLoader.Handler = (_, levelData, offset, entityData) =>
-                        {
-                            Entity entity = (Entity) constructor3.Invoke([offset]);
-
-                            entity.SourceData = entityData;
-                            entity.SourceId = CreateEntityID(levelData, entityData);
-                            return entity;
-                        };
-                        fromConstructor = true;
-                    }
-                    else if (type.GetConstructor(GlobalEntityConstructorSignature4) is { } constructor4)
-                    {
-                        entityLoader.Handler = (_, levelData, _, entityData) =>
-                        {
-                            Entity entity = (Entity) constructor4.Invoke(null);
-
-                            entity.SourceData = entityData;
-                            entity.SourceId = CreateEntityID(levelData, entityData);
-                            return entity;
-                        };
-                        fromConstructor = true;
-                    }
+                        entity.SourceData = entityData;
+                        entity.SourceId = CreateEntityID(levelData, entityData);
+                        return entity;
+                    };
+                    fromConstructor = true;
                 }
-
-                if (entityLoader.Handler is null)
+                else if (type.GetConstructor(GlobalEntityConstructorSignature3) is { } constructor3)
                 {
-                    Logger.Warn(LogID, $"Found global entity with SID '{entitySID}' without a suitable constructor/loader method in type `{type.FullName}`!");
-                    continue;
-                }
+                    entityLoader.Handler = (_, levelData, offset, entityData) =>
+                    {
+                        Entity entity = (Entity) constructor3.Invoke([offset]);
 
-                if (fromConstructor)
-                    EntityRegistry.RegisterSidToTypeConnection(entitySID, type);
-                GlobalEntityLoaders[entitySID] = entityLoader;
+                        entity.SourceData = entityData;
+                        entity.SourceId = CreateEntityID(levelData, entityData);
+                        return entity;
+                    };
+                    fromConstructor = true;
+                }
+                else if (type.GetConstructor(GlobalEntityConstructorSignature4) is { } constructor4)
+                {
+                    entityLoader.Handler = (_, levelData, _, entityData) =>
+                    {
+                        Entity entity = (Entity) constructor4.Invoke(null);
+
+                        entity.SourceData = entityData;
+                        entity.SourceId = CreateEntityID(levelData, entityData);
+                        return entity;
+                    };
+                    fromConstructor = true;
+                }
             }
+
+            if (entityLoader.Handler is null)
+            {
+                Logger.Warn(LogID, $"Found global entity with SID '{entitySID}' without a suitable constructor/loader method in type `{type.FullName}`!");
+                continue;
+            }
+
+            if (fromConstructor)
+                EntityRegistry.RegisterSidToTypeConnection(entitySID, type);
+            GlobalEntityLoaders[entitySID] = entityLoader;
         }
     }
 

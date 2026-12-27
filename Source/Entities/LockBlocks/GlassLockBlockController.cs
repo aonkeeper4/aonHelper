@@ -1,6 +1,7 @@
 namespace Celeste.Mod.aonHelper.Entities.LockBlocks;
 
-[GlobalHelper.GlobalEntity("aonHelper/GlassLockBlockController, MoreLockBlocks/GlassLockBlockController", "global")]
+[GlobalHelper.GlobalEntity("aonHelper/GlassLockBlockController", "global")]
+[GlobalHelper.GlobalEntity("MoreLockBlocks/GlassLockBlockController", "global")]
 [Tracked]
 public class GlassLockBlockController : RendererController<GlassLockBlockController>
 {

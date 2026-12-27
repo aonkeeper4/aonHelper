@@ -1,6 +1,7 @@
 namespace Celeste.Mod.aonHelper.Entities.LockBlocks;
 
-[CustomEntity("aonHelper/GlassLockBlock", "MoreLockBlocks/GlassLockBlock")]
+[CustomEntity("aonHelper/GlassLockBlock")]
+[CustomEntity("MoreLockBlocks/GlassLockBlock")]
 [Tracked]
 public class GlassLockBlock : BaseLockBlock
 {

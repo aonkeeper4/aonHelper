@@ -3,6 +3,7 @@ namespace Celeste.Mod.aonHelper.Entities.Misc;
 [CustomEntity("aonHelper/IceZipMover")]
 public class IceZipMover : Solid
 {
+    [AssociatedWithSid("aonHelper/IceZipMover/PathRenderer")]
 	private class IceZipMoverPathRenderer : Entity
 	{
 		private readonly IceZipMover iceZipMover;
@@ -24,7 +25,7 @@ public class IceZipMover : Solid
 
 		public IceZipMoverPathRenderer(IceZipMover iceZipMover)
 		{
-			Depth = 5000;
+			Depth = Depths.SolidsBelow;
 			
 			this.iceZipMover = iceZipMover;
 			
@@ -106,8 +107,11 @@ public class IceZipMover : Solid
 		private float percent;
 		private float duration;
 
-		public BreakDebris Init(Vector2 position, Vector2 direction, string textures, float additionalSpeed)
+		public BreakDebris Init(int depth, Vector2 position, Vector2 direction, string textures, float additionalSpeed)
 		{
+            Position = position;
+            Depth = depth;
+
 			MTexture texture = Calc.Random.Choose(GFX.Game.GetAtlasSubtextures(textures));
 			
 			if (sprite == null)
@@ -117,8 +121,6 @@ public class IceZipMover : Solid
 			}
 			else
 				sprite.Texture = texture;
-			
-			Position = position;
 			
 			direction = Calc.AngleToVector(direction.Angle() + Calc.Random.Range(-0.1f, 0.1f), 1f);
 			speed = direction * (Calc.Random.Range(20f, 40f) + additionalSpeed);
@@ -167,8 +169,12 @@ public class IceZipMover : Solid
 		private float percent;
 		private float duration;
 
-		public RespawnDebris Init(Vector2 from, Vector2 to, string textures, float duration)
+		public RespawnDebris Init(int depth, Vector2 from, Vector2 to, string textures, float duration)
 		{
+            Position = this.from = from;
+            this.to = to;
+            Depth = depth;
+
 			MTexture texture = Calc.Random.Choose(GFX.Game.GetAtlasSubtextures(textures));
 			
 			if (sprite == null)
@@ -178,9 +184,6 @@ public class IceZipMover : Solid
 			}
 			else
 				sprite.Texture = texture;
-			
-			Position = this.from = from;
-			this.to = to;
 			
 			percent = 0f;
 			this.duration = duration;
@@ -247,7 +250,7 @@ public class IceZipMover : Solid
         bool breakEarly, bool dashActivated, float respawnTime)
 		: base(position, width, height, safe: false)
 	{
-		Depth = -9000;
+		Depth = Depths.Solids;
 		SurfaceSoundIndex = surfaceIndex;
 		
 		start = Position;
@@ -557,7 +560,7 @@ public class IceZipMover : Solid
 				Break();
 			}
 
-			Depth = 8990;
+			Depth = Depths.BGDecals - 10;
 			MoveToNaive(start);
 			reformed = false;
 
@@ -573,10 +576,10 @@ public class IceZipMover : Solid
 			for (int x = 0; x < Width; x += 8)
 			for (int y = 0; y < Height; y += 8)
             {
-                Vector2 vector6 = new(X + x + 4f, Y + y + 4f);
-                Scene.Add(Engine.Pooler.Create<RespawnDebris>().Init(vector6 + (vector6 - Center).SafeNormalize() * 12f, vector6, spriteDir + "/debris", 0.35f));
+                Vector2 debrisTarget = new(X + x + 4f, Y + y + 4f), debrisStart = debrisTarget + (debrisTarget - Center).SafeNormalize() * 12f;
+                Scene.Add(Engine.Pooler.Create<RespawnDebris>().Init(Depth + 1, debrisStart, debrisTarget, spriteDir + "/debris", 0.35f));
             }
-			Depth = -9000;
+			Depth = Depths.Solids;
 			Collidable = true;
             lightOccluder.Alpha = 1f;
             broken = false;
@@ -604,7 +607,7 @@ public class IceZipMover : Solid
         {
             Vector2 pos = new(X + x + 4f, Y + y + 4f);
             Vector2 dir = direction ?? (pos - Center).SafeNormalize();
-            Scene.Add(Engine.Pooler.Create<BreakDebris>().Init(pos, dir, spriteDir + "/debris", additionalSpeed));
+            Scene.Add(Engine.Pooler.Create<BreakDebris>().Init(Depth + 1, pos, dir, spriteDir + "/debris", additionalSpeed));
         }
 
 		Level level = SceneAs<Level>();

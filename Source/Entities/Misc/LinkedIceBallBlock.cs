@@ -3,6 +3,7 @@ namespace Celeste.Mod.aonHelper.Entities.Misc;
 [CustomEntity("aonHelper/LinkedIceBallBlock")]
 public class LinkedIceBallBlock : Solid
 {
+    [AssociatedWithSid("aonHelper/LinkedIceBallBlock/LinkedIceBall")]
     private class LinkedIceBall : Entity
     {
         private readonly LinkedIceBallBlock parent;

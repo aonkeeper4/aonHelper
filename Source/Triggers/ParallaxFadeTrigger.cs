@@ -1,6 +1,8 @@
 namespace Celeste.Mod.aonHelper.Triggers;
 
-[CustomEntity("aonHelper/ParallaxFadeTrigger", "aonHelper/ParallaxColorFadeTrigger", "aonHelper/ParallaxAlphaFadeTrigger")]
+[CustomEntity("aonHelper/ParallaxFadeTrigger")]
+[CustomEntity("aonHelper/ParallaxColorFadeTrigger")]
+[CustomEntity("aonHelper/ParallaxAlphaFadeTrigger")]
 public class ParallaxFadeTrigger(EntityData data, Vector2 offset) : Trigger(data, offset)
 {
     private readonly Color? colorFrom = data.HexColorNullable("colorFrom");

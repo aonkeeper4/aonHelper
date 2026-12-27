@@ -1,6 +1,6 @@
 namespace Celeste.Mod.aonHelper.Entities.Common;
 
-public class Controller<TSelf> : Entity where TSelf : Controller<TSelf>
+public abstract class Controller<TSelf> : Entity where TSelf : Controller<TSelf>
 {
     private string homeLevelName;
     
