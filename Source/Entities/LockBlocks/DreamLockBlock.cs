@@ -1,5 +1,3 @@
-using Celeste.Mod.DzhakeHelper;
-using Celeste.Mod.DzhakeHelper.Entities;
 using System.Runtime.CompilerServices;
 
 namespace Celeste.Mod.aonHelper.Entities.LockBlocks;
@@ -13,7 +11,7 @@ public class DreamLockBlock : BaseLockBlock
     internal class DreamBlockDummy(Vector2 position, DreamLockBlock parent, bool below, bool ignoreInventory)
         : DreamBlock(position, 32, 32, null, false, false, below)
     {
-        private const float ChargeUpDuration = 0.6f, UnlockDuration = 0.25f, ChargeDownDuration = 0.1f;
+        private const float ChargeUpTime = 0.6f, UnlockTime = 0.25f, ChargeDownTime = 0.1f;
 
         private bool CanDashThrough
         {
@@ -40,7 +38,7 @@ public class DreamLockBlock : BaseLockBlock
             Add(shaker = new Shaker(true, s => shake = s));
             shaker.Interval = 0.02f;
 
-            for (float p = 0f; p < 1f; p += Engine.DeltaTime / ChargeUpDuration)
+            for (float p = 0f; p < 1f; p += Engine.DeltaTime / ChargeUpTime)
             {
                 whiteFill = Ease.CubeIn(p);
                 yield return null;
@@ -49,7 +47,7 @@ public class DreamLockBlock : BaseLockBlock
 
             whiteHeight = 1f;
             whiteFill = 1f;
-            for (float p = 1f; p > 0f; p -= Engine.DeltaTime / UnlockDuration)
+            for (float p = 1f; p > 0f; p -= Engine.DeltaTime / UnlockTime)
             {
                 whiteHeight = p;
                 Glitch.Value = p * 0.2f;
@@ -69,7 +67,7 @@ public class DreamLockBlock : BaseLockBlock
 
             while (whiteFill > 0f)
             {
-                whiteFill -= Engine.DeltaTime / ChargeDownDuration;
+                whiteFill -= Engine.DeltaTime / ChargeDownTime;
                 yield return null;
             }
         }
@@ -230,11 +228,11 @@ public class DreamLockBlock : BaseLockBlock
         EntityID id, Vector2 position,
         string spritePath,
         string unlockSfx, bool stepMusicProgress,
-        OpeningSettingsData openingSettings,
+        OpeningSettings openingSettings,
         bool dummyBelow, bool dummyIgnoreInventory)
         : base(id, position, spritePath, unlockSfx, stepMusicProgress, openingSettings, defaultUnlockSfx: aonHelperSFX.game_lockblocks_dreamlockblock_key_unlock)
     {
-        SurfaceSoundIndex = 11;
+        SurfaceSoundIndex = SurfaceIndex.DreamBlockInactive;
 
         this.dummyBelow = dummyBelow;
         this.dummyIgnoreInventory = dummyIgnoreInventory;
@@ -244,7 +242,7 @@ public class DreamLockBlock : BaseLockBlock
         : this(id, data.Position + offset,
             data.String("spritePath"),
             data.String("unlockSfx"), data.Bool("stepMusicProgress"),
-            ParseOpeningSettings(data.Bool("useVanillaKeys", true), data.String("dzhakeHelperKeySettings")),
+            OpeningSettings.From(data.Bool("useVanillaKeys", true), data.String("dzhakeHelperKeySettings")),
             data.Bool("dummyBelow"), data.Bool("dummyIgnoreInventory", true))
     { }
 
@@ -254,6 +252,7 @@ public class DreamLockBlock : BaseLockBlock
 
         Scene.Add(dummy = new DreamBlockDummy(Position, this, dummyBelow, dummyIgnoreInventory));
         Depth = dummy.Depth - 1;
+
         if (aonHelperModule.Session.UnlockedDreamLockBlocks.Contains(ID))
             RemoveSelf();
     }
@@ -263,137 +262,39 @@ public class DreamLockBlock : BaseLockBlock
     [MethodImpl(MethodImplOptions.NoInlining)]
     protected override void TryOpen_DzhakeHelperLoaded(Player player, Follower fol)
     {
-        Collidable = dummy.Collidable = false;
-        
-        if (!Scene.CollideCheck<Solid>(player.Center, Center))
-        {
-            Opening = true;
-            switch (fol.Entity)
-            {
-                case Key key:
-                    key.StartedUsing = true;
-                    break;
-                
-                case CustomKey key2:
-                    key2.StartedUsing = true;
-                    break;
-            }
-            
-            Add(new Coroutine(UnlockRoutine(fol)));
-        }
-        
-        Collidable = dummy.Collidable = true;
+        dummy.Collidable = false;
+
+        base.TryOpen_DzhakeHelperLoaded(player, fol);
+
+        dummy.Collidable = true;
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     protected override void TryOpen_DzhakeHelperUnloaded(Player player, Follower fol)
     {
-        Collidable = dummy.Collidable = false;
-        
-        if (!Scene.CollideCheck<Solid>(player.Center, Center))
-        {
-            Opening = true;
-            if (fol.Entity is Key key)
-                key.StartedUsing = true;
-            
-            Add(new Coroutine(UnlockRoutine(fol)));
-        }
-        
-        Collidable = dummy.Collidable = true;
+        dummy.Collidable = false;
+
+        base.TryOpen_DzhakeHelperUnloaded(player, fol);
+
+        dummy.Collidable = true;
     }
 
     #endregion
     
     #region UnlockRoutine
 
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    protected override IEnumerator UnlockRoutine_DzhakeHelperLoaded(Follower fol)
+    protected override void RegisterUnlocked()
     {
-        SoundEmitter emitter = SoundEmitter.Play(UnlockSfx, this);
-        emitter.Source.DisposeOnTransition = true;
-        Level level = SceneAs<Level>();
-
-        Key key = fol.Entity as Key;
-        CustomKey key2 = fol.Entity as CustomKey;
-        
-        if (key is not null)
-            Add(new Coroutine(key.UseRoutine(Center + new Vector2(0f, 2f))));
-        else if (key2 is not null)
-            Add(new Coroutine(key2.UseRoutine(Center + new Vector2(0f, 2f))));
-        yield return 1.2f;
-
         UnlockingRegistered = true;
-        if (StepMusicProgress)
-        {
-            level.Session.Audio.Music.Progress++;
-            level.Session.Audio.Apply();
-        }
         aonHelperModule.Session.UnlockedDreamLockBlocks.Add(ID);
-        if (key is not null)
-        {
-            key.RegisterUsed();
-
-            while (key.Turning)
-                yield return null;
-        }
-        else if (key2 is not null)
-        {
-            key2.RegisterUsed();
-            DzhakeHelperModule.Session.CurrentKeys.RemoveAll(info => info.ID.ID == key2.ID.ID);
-
-            while (key2.Turning)
-                yield return null;
-        }
-
-        Tag |= Tags.TransitionUpdate;
-        Collidable = false;
-        emitter.Source.DisposeOnTransition = false;
-        dummy.Add(new Coroutine(dummy.DummyUnlockRoutine()));
-        SurfaceSoundIndex = 12;
-        yield return Sprite.PlayRoutine("open");
-
-        level.Shake();
-        Input.Rumble(RumbleStrength.Medium, RumbleLength.Medium);
-        yield return Sprite.PlayRoutine("burst");
-
-        RemoveSelf();
     }
 
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    protected override IEnumerator UnlockRoutine_DzhakeHelperUnloaded(Follower fol)
+    protected override void Open()
     {
-        SoundEmitter emitter = SoundEmitter.Play(UnlockSfx, this);
-        emitter.Source.DisposeOnTransition = true;
-        Level level = SceneAs<Level>();
+        base.Open();
 
-        Key key = (fol.Entity as Key)!;
-        
-        Add(new Coroutine(key.UseRoutine(Center + new Vector2(0f, 2f))));
-        yield return 1.2f;
-
-        UnlockingRegistered = true;
-        if (StepMusicProgress)
-        {
-            level.Session.Audio.Music.Progress++;
-            level.Session.Audio.Apply();
-        }
-        aonHelperModule.Session.UnlockedDreamLockBlocks.Add(ID);
-        key.RegisterUsed();
-        while (key.Turning)
-            yield return null;
-
-        Tag |= Tags.TransitionUpdate;
-        Collidable = false;
-        emitter.Source.DisposeOnTransition = false;
         dummy.Add(new Coroutine(dummy.DummyUnlockRoutine()));
-        SurfaceSoundIndex = 12;
-        yield return Sprite.PlayRoutine("open");
-
-        level.Shake();
-        Input.Rumble(RumbleStrength.Medium, RumbleLength.Medium);
-        yield return Sprite.PlayRoutine("burst");
-
-        RemoveSelf();
+        SurfaceSoundIndex = SurfaceIndex.DreamBlockActive;
     }
 
     #endregion

@@ -6,31 +6,7 @@ namespace Celeste.Mod.aonHelper.Entities.LockBlocks;
 public class GlassLockBlock : BaseLockBlock
 {
     private const string SpriteID = "lockBlockLock";
-
-    private List<Rectangle?> frameMetadata;
-    
-    public Rectangle? RenderBounds
-    {
-        get
-        {
-            if (Sprite.Texture is null)
-                return new Rectangle(-16, -16, 32, 32);
-                
-            if (TryGetFrameIndexFromPath(Sprite.Texture.AtlasPath, frameMetadata.Count, out int index))
-                return frameMetadata[index];
-                    
-            throw new KeyNotFoundException("Could not find metadata associated with current frame index, does your sprite match vanilla's format?");
-            
-            static bool TryGetFrameIndexFromPath(string path, int max, out int index)
-            {
-                int lastDigitFromEndIndex = path.Length - 1 - path.Reverse().LastIndexWhere(char.IsDigit);
-                bool result = int.TryParse(path.AsSpan(lastDigitFromEndIndex), out int i) && i < max;
-            
-                index = result ? i : 0;
-                return result;
-            }
-        }
-    }
+    private static List<Rectangle?> spriteRenderBounds;
 
     private readonly GlassLockBlockRenderer.Rendered rendererComponent;
 
@@ -38,51 +14,48 @@ public class GlassLockBlock : BaseLockBlock
         EntityID id, Vector2 position,
         string spritePath,
         string unlockSfx, bool stepMusicProgress,
-        OpeningSettingsData openingSettings,
+        OpeningSettings openingSettings,
         bool behindFgTiles)
         : base(id, position, spritePath, unlockSfx, stepMusicProgress, openingSettings)
     {
-        Depth = behindFgTiles ? -9995 : -10000;
+        Depth = behindFgTiles ? Depths.FGTerrain + 1 : Depths.FGTerrain;
         SurfaceSoundIndex = 32;
         
         Add(new LightOcclude());
         Add(new MirrorSurface());
         
-        Add(rendererComponent = new GlassLockBlockRenderer.Rendered(-9990, camera => Collider.Bounds.Intersects(camera.GetBounds().Pad(8, 8))));
-
-        BuildFrameMetadata();
+        Add(rendererComponent = new GlassLockBlockRenderer.Rendered(Depths.FGTerrain + 10, camera => Collider.Bounds.Intersects(camera.GetBounds().Pad(8, 8))));
     }
 
     public GlassLockBlock(EntityData data, Vector2 offset, EntityID id)
         : this(id, data.Position + offset,
             data.String("spritePath"),
             data.String("unlockSfx"), data.Bool("stepMusicProgress"),
-            ParseOpeningSettings(data.Bool("useVanillaKeys", true), data.String("dzhakeHelperKeySettings")),
+            OpeningSettings.From(data.Bool("useVanillaKeys", true), data.String("dzhakeHelperKeySettings")),
             data.Bool("behindFgTiles"))
     { }
 
-    private void BuildFrameMetadata()
+    public Rectangle? RenderBounds
     {
-        if (aonHelperGFX.SpriteBank
-                        .SpriteData[SpriteID]
-                        .Sources
-                        .Select(s => s.XML["Metadata"])
-                        .FirstOrDefault(s => s is not null)
-            is not { } item)
-            return;
-        
-        frameMetadata = item.Attr("bounds")?
-                            .Split(';', StringSplitOptions.RemoveEmptyEntries)
-                            .Select<string, Rectangle?>(t =>
-                            {
-                                if (t.Equals("x", StringComparison.OrdinalIgnoreCase))
-                                    return null;
-                                
-                                int[] args = t.Split(',').Select(s => Convert.ToInt32(s)).ToArray();
-                                return new Rectangle(args[0], args[1], args[2], args[3]);
-                            })
-                            .ToList()
-            ?? throw new KeyNotFoundException($"Could not find bounds metadata for sprite with ID {SpriteID}!");
+        get
+        {
+            if (Sprite.Texture is null)
+                return new Rectangle(-16, -16, 32, 32);
+
+            if (TryGetFrameIndexFromPath(Sprite.Texture.AtlasPath, spriteRenderBounds.Count, out int index))
+                return spriteRenderBounds[index];
+
+            throw new KeyNotFoundException("Could not find metadata associated with current frame index, does your sprite match vanilla's format?");
+        }
+    }
+
+    private static bool TryGetFrameIndexFromPath(string path, int max, out int index)
+    {
+        int lastDigitFromEndIndex = path.Length - 1 - path.Reverse().LastIndexWhere(char.IsDigit);
+        bool result = int.TryParse(path.AsSpan(lastDigitFromEndIndex), out int i) && i < max;
+
+        index = result ? i : 0;
+        return result;
     }
 
     public override void Render()
@@ -107,4 +80,30 @@ public class GlassLockBlock : BaseLockBlock
 
         base.Render();
     }
+
+    #region Content Loading
+
+    [OnLoadContent]
+    internal static void LoadContent(bool _)
+    {
+        List<SpriteDataSource> spriteSources = aonHelperGFX.SpriteBank.SpriteData[SpriteID].Sources;
+        if (spriteSources.Select(s => s.XML["Metadata"]).FirstOrDefault(s => s is not null) is not { } item)
+            return;
+        
+        if (item.Attr("bounds") is not { } renderBoundsString)
+            throw new KeyNotFoundException($"Could not find bounds metadata for sprite with ID {SpriteID}!");
+
+        spriteRenderBounds = renderBoundsString.Split(';').Select(ParseRenderBounds).ToList();
+    }
+
+    private static Rectangle? ParseRenderBounds(string frame)
+    {
+        if (frame.Equals("x", StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        int[] args = frame.Split(',').Select(int.Parse).ToArray();
+        return new Rectangle(args[0], args[1], args[2], args[3]);
+    }
+
+    #endregion
 }

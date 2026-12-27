@@ -2,12 +2,10 @@ using Celeste.Mod.aonHelper.Components.Colliders;
 
 namespace Celeste.Mod.aonHelper.Entities.Misc;
 
-[CustomEntity(
-    $"{EntitySIDPrefix}Up = LoadUp",
-    $"{EntitySIDPrefix}Down = LoadDown",
-    $"{EntitySIDPrefix}Left = LoadLeft",
-    $"{EntitySIDPrefix}Right = LoadRight"
-)]
+[CustomEntity($"{EntitySIDPrefix}Up = LoadUp")]
+[CustomEntity($"{EntitySIDPrefix}Down = LoadDown")]
+[CustomEntity($"{EntitySIDPrefix}Left = LoadLeft")]
+[CustomEntity($"{EntitySIDPrefix}Right = LoadRight")]
 [Tracked]
 [TrackedAs(typeof(Spikes))]
 public class UnforgivingSpikes : Spikes

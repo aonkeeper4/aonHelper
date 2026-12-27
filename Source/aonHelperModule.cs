@@ -30,13 +30,13 @@ public class aonHelperModule : EverestModule
 
         aonHelperMetadata.Load();
         HookHelper.HookLazyLoadingManager.Load();
-        LoadDecalRegistryHandlers();
 
         LifecycleMethods.OnLoad();
 
         HookHelper.HookLazyLoadingManager.LateLoad();
 
         aonHelperExports.Load();
+        LoadDecalRegistryHandlers();
     }
 
     private static void LoadDecalRegistryHandlers()

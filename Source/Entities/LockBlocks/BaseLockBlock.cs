@@ -6,22 +6,33 @@ namespace Celeste.Mod.aonHelper.Entities.LockBlocks;
 
 public abstract class BaseLockBlock : Solid
 {
-    protected EntityID ID;
+    protected readonly EntityID ID;
 
     public readonly Sprite Sprite;
 
-    public struct OpeningSettingsData
+    public struct OpeningSettings
     {
         public bool VanillaKeys;
 
         public bool DzhakeHelperKeysNone;
         public bool DzhakeHelperKeysAll;
         public int? DzhakeHelperKeyGroup;
+
+        public static OpeningSettings From(bool useVanillaKeys, string settings)
+        {
+            bool groupSpecified = int.TryParse(settings, out int dzhakeHelperKeyGroup);
+            return new OpeningSettings {
+                VanillaKeys = useVanillaKeys,
+                DzhakeHelperKeysNone = settings is null,
+                DzhakeHelperKeysAll = settings == "*",
+                DzhakeHelperKeyGroup = groupSpecified ? dzhakeHelperKeyGroup : null
+            };
+        }
     }
-    private OpeningSettingsData OpeningSettings;
+    private readonly OpeningSettings openingSettings;
 
     protected bool Opening;
-    public bool UnlockingRegistered;
+    protected bool UnlockingRegistered;
 
     protected readonly bool StepMusicProgress;
 
@@ -31,14 +42,14 @@ public abstract class BaseLockBlock : Solid
         EntityID id, Vector2 position,
         string spritePath,
         string unlockSfx, bool stepMusicProgress,
-        OpeningSettingsData openingSettings,
+        OpeningSettings openingSettings,
         string defaultSpriteId = "lockBlockLock", string defaultUnlockSfx = SFX.game_03_key_unlock)
         : base(position, 32f, 32f, false)
     {
         DisableLightsInside = false;
         
         ID = id;
-        OpeningSettings = openingSettings;
+        this.openingSettings = openingSettings;
         
         Add(new PlayerCollider(OnPlayer, new Circle(60f, 16f, 16f)));
 
@@ -61,24 +72,12 @@ public abstract class BaseLockBlock : Solid
         // <Loop id="idle" delay="0.1" frames="0"/>
         sprite.AddLoop("idle", "", 0.1f, 0);
         // <Anim id="open" delay="0.06" frames="0-9"/>
-        sprite.Add("open", "", 0.06f, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9);
+        sprite.Add("open", "", 0.06f, Enumerable.Range(0, 10).ToArray());
         // <Anim id="burst" delay="0.06" frames="10-18"/>
-        sprite.Add("burst", "", 0.06f, 10, 11, 12, 13, 14, 15, 16, 17, 18);
+        sprite.Add("burst", "", 0.06f, Enumerable.Range(10, 9).ToArray());
 
         sprite.JustifyOrigin(0.5f, 0.5f);
         return sprite;
-    }
-
-    protected static OpeningSettingsData ParseOpeningSettings(bool useVanillaKeys, string settings)
-    {
-        bool groupSpecified = int.TryParse(settings, out int dzhakeHelperKeyGroup);
-        return new OpeningSettingsData
-        {
-            VanillaKeys = useVanillaKeys,
-            DzhakeHelperKeysNone = settings is null,
-            DzhakeHelperKeysAll = settings == "*",
-            DzhakeHelperKeyGroup = groupSpecified ? dzhakeHelperKeyGroup : null
-        };
     }
 
     #region OnPlayer
@@ -99,19 +98,15 @@ public abstract class BaseLockBlock : Solid
         
         foreach (Follower follower in player.Leader.Followers)
         {
-            if (follower.Entity is Key { StartedUsing: false } && OpeningSettings.VanillaKeys)
-            {
-                TryOpen(player, follower);
-                break;
-            }
-            
-            if (follower.Entity is CustomKey { StartedUsing: false } key2
-                && !OpeningSettings.DzhakeHelperKeysNone
-                && (OpeningSettings.DzhakeHelperKeysAll || key2.OpenAny || key2.Group == OpeningSettings.DzhakeHelperKeyGroup))
-            {
-                TryOpen(player, follower);
-                break;
-            }
+            if (follower.Entity is not Key { StartedUsing: false } || !openingSettings.VanillaKeys)
+                continue;
+            if (follower.Entity is not CustomKey { StartedUsing: false } key2
+                || openingSettings.DzhakeHelperKeysNone
+                || (!openingSettings.DzhakeHelperKeysAll && !key2.OpenAny && key2.Group != openingSettings.DzhakeHelperKeyGroup))
+                continue;
+
+            TryOpen(player, follower);
+            break;
         }
     }
 
@@ -121,8 +116,11 @@ public abstract class BaseLockBlock : Solid
         if (Opening)
             return;
 
-        foreach (Follower follower in player.Leader.Followers.Where(follower => follower.Entity is Key { StartedUsing: false } && OpeningSettings.VanillaKeys))
+        foreach (Follower follower in player.Leader.Followers)
         {
+            if (follower.Entity is not Key { StartedUsing: false } || !openingSettings.VanillaKeys)
+                continue;
+
             TryOpen(player, follower);
             break;
         }
@@ -143,20 +141,20 @@ public abstract class BaseLockBlock : Solid
     [MethodImpl(MethodImplOptions.NoInlining)]
     protected virtual void TryOpen_DzhakeHelperLoaded(Player player, Follower fol)
     {
+        Key key = fol.Entity as Key;
+        CustomKey key2 = fol.Entity as CustomKey;
+        if (key is null && key2 is null)
+            return;
+
         Collidable = false;
         
         if (!Scene.CollideCheck<Solid>(player.Center, Center))
         {
             Opening = true;
-            switch (fol.Entity)
-            {
-                case Key key:
-                    key.StartedUsing = true;
-                    break;
-                case CustomKey key2:
-                    key2.StartedUsing = true;
-                    break;
-            }
+            if (key is not null)
+                key.StartedUsing = true;
+            else if (key2 is not null)
+                key2.StartedUsing = true;
             
             Add(new Coroutine(UnlockRoutine(fol)));
         }
@@ -167,13 +165,16 @@ public abstract class BaseLockBlock : Solid
     [MethodImpl(MethodImplOptions.NoInlining)]
     protected virtual void TryOpen_DzhakeHelperUnloaded(Player player, Follower fol)
     {
+        Key key = fol.Entity as Key;
+        if (key is null)
+            return;
+        
         Collidable = false;
         
         if (!Scene.CollideCheck<Solid>(player.Center, Center))
         {
             Opening = true;
-            if (fol.Entity is Key key)
-                key.StartedUsing = true;
+            key.StartedUsing = true;
             
             Add(new Coroutine(UnlockRoutine(fol)));
         }
@@ -193,12 +194,15 @@ public abstract class BaseLockBlock : Solid
     [MethodImpl(MethodImplOptions.NoInlining)]
     protected virtual IEnumerator UnlockRoutine_DzhakeHelperLoaded(Follower fol)
     {
-        SoundEmitter emitter = SoundEmitter.Play(UnlockSfx, this);
-        emitter.Source.DisposeOnTransition = true;
         Level level = SceneAs<Level>();
 
         Key key = fol.Entity as Key;
         CustomKey key2 = fol.Entity as CustomKey;
+        if (key is null && key2 is null)
+            yield break;
+
+        SoundEmitter emitter = SoundEmitter.Play(UnlockSfx, this);
+        emitter.Source.DisposeOnTransition = true;
         
         if (key is not null)
             Add(new Coroutine(key.UseRoutine(Center + new Vector2(0f, 2f))));
@@ -206,13 +210,7 @@ public abstract class BaseLockBlock : Solid
             Add(new Coroutine(key2.UseRoutine(Center + new Vector2(0f, 2f))));
         yield return 1.2f;
 
-        UnlockingRegistered = true;
-        if (StepMusicProgress)
-        {
-            level.Session.Audio.Music.Progress++;
-            level.Session.Audio.Apply();
-        }
-        level.Session.DoNotLoad.Add(ID);
+        RegisterUnlocked();
         if (key is not null)
         {
             key.RegisterUsed();
@@ -228,10 +226,15 @@ public abstract class BaseLockBlock : Solid
             while (key2.Turning)
                 yield return null;
         }
+        if (StepMusicProgress)
+        {
+            level.Session.Audio.Music.Progress++;
+            level.Session.Audio.Apply();
+        }
 
         Tag |= Tags.TransitionUpdate;
-        Collidable = false;
         emitter.Source.DisposeOnTransition = false;
+        Open();
         yield return Sprite.PlayRoutine("open");
 
         level.Shake();
@@ -244,29 +247,31 @@ public abstract class BaseLockBlock : Solid
     [MethodImpl(MethodImplOptions.NoInlining)]
     protected virtual IEnumerator UnlockRoutine_DzhakeHelperUnloaded(Follower fol)
     {
-        SoundEmitter emitter = SoundEmitter.Play(UnlockSfx, this);
-        emitter.Source.DisposeOnTransition = true;
         Level level = SceneAs<Level>();
 
         Key key = fol.Entity as Key;
+        if (key is null)
+            yield break;
+
+        SoundEmitter emitter = SoundEmitter.Play(UnlockSfx, this);
+        emitter.Source.DisposeOnTransition = true;
         
         Add(new Coroutine(key.UseRoutine(Center + new Vector2(0f, 2f))));
         yield return 1.2f;
 
-        UnlockingRegistered = true;
+        RegisterUnlocked();
+        key.RegisterUsed();
         if (StepMusicProgress)
         {
             level.Session.Audio.Music.Progress++;
             level.Session.Audio.Apply();
         }
-        level.Session.DoNotLoad.Add(ID);
-        key.RegisterUsed();
         while (key.Turning)
             yield return null;
 
         Tag |= Tags.TransitionUpdate;
-        Collidable = false;
         emitter.Source.DisposeOnTransition = false;
+        Open();
         yield return Sprite.PlayRoutine("open");
 
         level.Shake();
@@ -274,6 +279,17 @@ public abstract class BaseLockBlock : Solid
         yield return Sprite.PlayRoutine("burst");
 
         RemoveSelf();
+    }
+
+    protected virtual void RegisterUnlocked()
+    {
+        UnlockingRegistered = true;
+        SceneAs<Level>().Session.DoNotLoad.Add(ID);
+    }
+
+    protected virtual void Open()
+    {
+        Collidable = false;
     }
 
     #endregion
